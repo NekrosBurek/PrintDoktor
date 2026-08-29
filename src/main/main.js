@@ -379,7 +379,13 @@ function registerIpc () {
         return ok({ message: 'Otvorio sam stranicu proizvođača u tvom pregledaču.', steps: [] })
       }
 
-      const result = await installer.runRecipe(recipe, printer, opts || {})
+      const result = await installer.runRecipe(recipe, printer, Object.assign({}, opts || {}, {
+        onProgress: (info) => {
+          if (mainWindow && !mainWindow.isDestroyed()) {
+            mainWindow.webContents.send('drivers:progress', info)
+          }
+        }
+      }))
       lastScan = null
       if (result.openUrl) await shell.openExternal(result.openUrl)
       return { ok: !!result.ok, ...result }

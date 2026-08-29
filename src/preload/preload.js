@@ -80,6 +80,9 @@ const api = {
   onFilesOpened: (cb) => {
     ipcRenderer.on('files:opened', (e, files) => cb(files))
   },
+  onDriverProgress: (cb) => {
+    ipcRenderer.on('drivers:progress', (e, info) => cb(info))
+  },
   onUsbChanged: (cb) => {
     ipcRenderer.on('usb:changed', (e, snap) => cb(snap))
   },

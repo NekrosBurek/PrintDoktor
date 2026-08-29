@@ -6,6 +6,7 @@
 const fs = require('fs')
 const path = require('path')
 const { run, which, powershell, powershellElevated, runElevated, psJson, IS_WIN, IS_LINUX } = require('../util/exec')
+const downloader = require('./download')
 
 /* ------------------------------------------------------------------ */
 /* Pomocno                                                            */
@@ -274,6 +275,9 @@ async function runRecipe (recipe, printer, opts = {}) {
         return IS_WIN ? await winAddPrinter(recipe, printer, opts) : await linuxCupsAuto(recipe, printer, opts)
       case 'inf':
         return await winInstallInf(recipe, printer, opts)
+      case 'download-inf':
+        if (!IS_WIN) return { ok: false, steps: [], message: 'Dostupno samo na Windows-u.' }
+        return await downloader.downloadAndInstall(recipe, printer, opts)
       case 'pkg':
         return await linuxInstallPackages(recipe)
       case 'cups-auto':

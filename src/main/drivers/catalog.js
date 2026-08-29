@@ -84,6 +84,21 @@ const MODELS = [
     supplies: { model: 'CB435A', yieldPages: 1500 },
     win: [
       {
+        id: 'hp-p1005-auto',
+        title: 'Preuzmi i instaliraj automatski (preporučeno)',
+        description: 'Preuzima zvanični HP paket sa ftp.hp.com, sam ga raspakuje i instalira drajver zaobilazeći HP-ov instalater. ' +
+          'Taj instalater je ono što pada na Windows-u 10/11 — sam drajver je WHQL potpisan i nije vezan za verziju Windows-a, ' +
+          'pa se uredno instalira. Ništa se ne pakuje uz PrintDoktor; paket dolazi direktno sa HP-ovog servera.',
+        confidence: 'official',
+        elevated: true,
+        kind: 'download-inf',
+        url: 'https://ftp.hp.com/pub/softlib/software12/COL21058/bi-55362-7/ljP1000_P1500-HB-pnp-win64-en.exe',
+        sha256: '36f023acfe5dc18abe5c7fa5341e8dcfc369df1a60ba9832c822d624fddfa527',
+        infName: 'HPLJP1005.INF',
+        driverName: 'HP LaserJet P1005',
+        arch: 'x64'
+      },
+      {
         id: 'hp-p1005-winupdate',
         title: 'Windows Update — traži "HP LaserJet P1005"',
         description: 'Windows ponekad ima drajver za ovaj model u svojoj online bazi. Prvo probaj ovo.',

@@ -612,7 +612,10 @@ async function runRecipe (rec, btn) {
   }
 
   btn.disabled = true
-  busy(true, 'Instaliram… ovo može potrajati par minuta.')
+  busy(true, 'Pripremam…')
+  PD.onDriverProgress(function (info) {
+    if (info && info.text) $('overlayText').textContent = info.text
+  })
   var r = await PD.runRecipe(rec.id, name, opts, S.drvModelId || null)
   busy(false)
   btn.disabled = false
