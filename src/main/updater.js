@@ -12,6 +12,10 @@ const { BrowserWindow, app, ipcMain, dialog } = require('electron')
 const path = require('path')
 const log = require('electron-log')
 
+// Ista prica kao u main.js: app.getVersion() ume da vrati verziju
+// Electron-a umesto nase, pa citamo iz package.json.
+const APP_VERSION = require('../../package.json').version
+
 let autoUpdater = null
 try {
   autoUpdater = require('electron-updater').autoUpdater
@@ -94,7 +98,33 @@ function init (opts = {}) {
     return { ok: false, message: 'Nova verzija još nije preuzeta.' }
   })
 
-  ipcMain.handle('update:get-state', async () => ({ ...state, currentVersion: app.getVersion() }))
+  ipcMain.handle('update:get-state', async () => ({ ...state, currentVersion: APP_VERSION }))
+
+  // Korisnik je rekao "instaliraj sada" -> tek sada preuzimamo.
+  ipcMain.handle('update:download', async () => {
+    if (!autoUpdater) return { ok: false, message: 'Ažuriranje nije dostupno.' }
+    if (!state.available) return { ok: false, message: 'Nema nove verzije za preuzimanje.' }
+    try {
+      state = { ...state, downloading: true, percent: 0 }
+      createSplash()
+      pushState()
+      await autoUpdater.downloadUpdate()
+      return { ok: true }
+    } catch (e) {
+      const msg = (e && e.message) || String(e)
+      state = { ...state, downloading: false, error: msg }
+      pushState()
+      closeSplash()
+      return { ok: false, message: 'Preuzimanje nije uspelo: ' + msg }
+    }
+  })
+
+  // "Podseti me kasnije" - samo ocisti obavestenje do sledece provere.
+  ipcMain.handle('update:dismiss', async () => {
+    state = { ...state, available: false }
+    pushState()
+    return { ok: true }
+  })
 
   if (!autoUpdater) {
     state.error = 'Modul za ažuriranje nije dostupan.'
@@ -102,8 +132,10 @@ function init (opts = {}) {
   }
 
   autoUpdater.logger = log
-  autoUpdater.autoDownload = true          // preuzimanje krece samo od sebe
-  autoUpdater.autoInstallOnAppQuit = true  // ako korisnik ne restartuje sada, instalira se pri izlasku
+  // NE preuzimamo sami — prvo pitamo korisnika. Preuzimanje pokrece
+  // update:download kada korisnik klikne "Instaliraj sada".
+  autoUpdater.autoDownload = false
+  autoUpdater.autoInstallOnAppQuit = true
   autoUpdater.allowDowngrade = false
 
   autoUpdater.on('checking-for-update', () => {
@@ -112,9 +144,18 @@ function init (opts = {}) {
   })
 
   autoUpdater.on('update-available', (info) => {
-    state = { ...state, checking: false, available: true, downloading: true, version: info.version, percent: 0 }
-    log.info('Dostupna nova verzija:', info.version)
-    createSplash()
+    // Samo javljamo da postoji — odluka je korisnikova.
+    state = {
+      ...state,
+      checking: false,
+      available: true,
+      downloading: false,
+      version: info.version,
+      releaseNotes: typeof info.releaseNotes === 'string' ? info.releaseNotes : null,
+      releaseDate: info.releaseDate || null,
+      percent: 0
+    }
+    log.info('Dostupna nova verzija:', info.version, '- cekam odluku korisnika')
     pushState()
   })
 
@@ -141,7 +182,8 @@ function init (opts = {}) {
     pushState()
     log.info('Nova verzija preuzeta:', info.version)
 
-    // Kratka pauza da korisnik vidi "Spremno", pa restart.
+    // Korisnik je vec pristao kada je pokrenuo preuzimanje, pa
+    // instaliramo posle kratke pauze da vidi "Spremno".
     setTimeout(() => {
       try {
         closeSplash()
@@ -173,7 +215,7 @@ async function check (opts = {}) {
     const r = await autoUpdater.checkForUpdates()
     return {
       ok: true,
-      available: !!(r && r.updateInfo && r.updateInfo.version !== app.getVersion()),
+      available: !!(r && r.updateInfo && r.updateInfo.version !== APP_VERSION),
       version: r && r.updateInfo ? r.updateInfo.version : null
     }
   } catch (e) {

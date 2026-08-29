@@ -17,10 +17,12 @@ const api = {
   /* dijagnostika */
   runDiagnostics: (name) => ipcRenderer.invoke('diag:run', name),
   applyFix: (fixId, printerName) => ipcRenderer.invoke('diag:fix', { fixId, printerName }),
+  exportDiagnostics: (printerName) => ipcRenderer.invoke('diag:export', printerName),
 
   /* drajveri */
-  driverRecipes: (name) => ipcRenderer.invoke('drivers:recipes', name),
-  runRecipe: (recipeId, printerName, opts) => ipcRenderer.invoke('drivers:run', { recipeId, printerName, opts }),
+  driverRecipes: (arg) => ipcRenderer.invoke('drivers:recipes', arg),
+  driverCatalog: () => ipcRenderer.invoke('drivers:catalog'),
+  runRecipe: (recipeId, printerName, opts, modelId) => ipcRenderer.invoke('drivers:run', { recipeId, printerName, modelId, opts }),
   pickInf: () => ipcRenderer.invoke('drivers:pick-inf'),
   pickFolder: () => ipcRenderer.invoke('drivers:pick-folder'),
   listPorts: () => ipcRenderer.invoke('drivers:ports'),
@@ -63,6 +65,8 @@ const api = {
   /* azuriranje */
   checkUpdate: () => ipcRenderer.invoke('update:check'),
   installUpdate: () => ipcRenderer.invoke('update:install-now'),
+  downloadUpdate: () => ipcRenderer.invoke('update:download'),
+  dismissUpdate: () => ipcRenderer.invoke('update:dismiss'),
   updateState: () => ipcRenderer.invoke('update:get-state'),
 
   /* sistem shell */

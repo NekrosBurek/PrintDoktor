@@ -88,9 +88,99 @@ async function checkUsbDevice (printer) {
   return mk('usb', 'USB veza', 'ok', 'USB uređaj "' + u.name + '" je povezan i radi.')
 }
 
+/**
+ * Kvalitet USB veze — produzni kabl, hab, predugacak kabl.
+ *
+ * Pasivni produzni kabl Windows NE VIDI. Ali kada je veza losa, Windows
+ * ne uspe da procita deskriptor uredjaja i prijavi ga kao "Unknown USB
+ * Device (Device Descriptor Request Failed)" ili baci Code 43 / 10 / 45.
+ * Taj potpis je ono sto ovde hvatamo — i onda direktno imenujemo
+ * produzetak kao najverovatniji uzrok, jer u praksi to i jeste.
+ */
+async function checkUsbSignal (printer, usbProblems, usbHubs) {
+  if (!IS_WIN) return mk('usbsignal', 'Kvalitet USB veze', 'skip', 'Provera važi samo za Windows.')
+
+  const problems = usbProblems || []
+  const externalHubs = (usbHubs || []).filter(h => h.external)
+  const descriptorFails = problems.filter(p => p.descriptorFailure)
+  const printerIsUsb = printer && /usb/i.test(printer.connection || '')
+
+  // Najjaci signal: Windows ne moze ni da procita ko je uredjaj.
+  if (descriptorFails.length) {
+    return mk('usbsignal', 'Kvalitet USB veze', 'error',
+      'Windows ne uspeva da prepozna uređaj na USB portu (' + descriptorFails.length + (descriptorFails.length === 1 ? ' uređaj' : ' uređaja') + ').',
+      'Ovo skoro nikad nije kvar štampača — to je znak da signal ne stiže čist do računara. ' +
+      'Najčešći uzrok je produžni USB kabl: USB 2.0 standard dozvoljava najviše 5 metara po kablu, ' +
+      'a produžetak taj limit obično probije. Redosled provere: ' +
+      '1) priključi štampač KRATKIM kablom direktno u računar — ako tako proradi, kriv je produžetak; ' +
+      '2) koristi zadnje USB portove na kućištu, ne prednje; ' +
+      '3) ako ti produžetak stvarno treba, uzmi AKTIVNI (sa pojačivačem i napajanjem), ne običan pasivni.',
+      [
+        { id: 'restart-device', label: 'Restartuj USB uređaj', elevated: true },
+        { id: 'rescan', label: 'Proveri ponovo', primary: true }
+      ])
+  }
+
+  // Stampac ima kod greske, a u lancu postoji hab/aktivni produzetak.
+  const printerProblem = printer && printer.usbDevice && printer.usbDevice.errorCode
+  if (printerIsUsb && printerProblem && externalHubs.length) {
+    return mk('usbsignal', 'Kvalitet USB veze', 'error',
+      'Štampač javlja grešku, a povezan je preko haba ili produžetka (' + externalHubs.map(h => h.name).join(', ') + ').',
+      'Štampači loše podnose habove — prenose velike količine podataka u dugim naletima i osetljivi su na pad napona. ' +
+      'Priključi štampač direktno u računar, kratkim kablom, i probaj ponovo.',
+      [{ id: 'rescan', label: 'Proveri ponovo', primary: true }])
+  }
+
+  if (printerIsUsb && externalHubs.length) {
+    return mk('usbsignal', 'Kvalitet USB veze', 'warn',
+      'Štampač je povezan preko haba ili produžetka (' + externalHubs.map(h => h.name).join(', ') + ').',
+      'Trenutno radi, ali ako se javi da štampač povremeno nestaje ili posao stoji u redu — ovo je prvo mesto gde treba tražiti uzrok. ' +
+      'Direktna veza kratkim kablom je uvek pouzdanija.')
+  }
+
+  if (problems.length) {
+    return mk('usbsignal', 'Kvalitet USB veze', 'warn',
+      'Na USB portovima ima ' + problems.length + ' uređaja sa greškom.',
+      problems.map(p => '• ' + p.name + (p.errorText ? ' — ' + p.errorText : '')).join('\n') +
+      '\n\nAko je među njima štampač ili koristiš produžni USB kabl, prvo probaj direktnu vezu kratkim kablom.',
+      [{ id: 'restart-device', label: 'Restartuj USB uređaj', elevated: true }])
+  }
+
+  return mk('usbsignal', 'Kvalitet USB veze', 'ok',
+    'Nijedan USB uređaj ne prijavljuje grešku.' +
+    (externalHubs.length ? ' (U lancu postoji hab, ali radi ispravno.)' : ''))
+}
+
 async function checkNetwork (printer) {
   if (!printer) return mk('network', 'Mrežna veza', 'skip', 'Nije izabran štampač.')
-  if (!printer.host) return mk('network', 'Mrežna veza', 'skip', 'Ovaj štampač nije mrežni.')
+
+  // VAZNO: proveravaj vrstu veze, ne samo da li postoji adresa.
+  // USB stampac ponekad ima adresu u polju "location" (npr. iz ranije
+  // mrezne instalacije), pa bi inace dobio lazno "nije na mrezi".
+  const isNetworkPrinter = /mreža|mreza|deljeni/i.test(printer.connection || '') || printer.isNetwork
+  if (!isNetworkPrinter) {
+    return mk('network', 'Mrežna veza', 'skip',
+      'Ovaj štampač nije mrežni — povezan je preko ' + (printer.connection || 'nepoznate veze') + '.')
+  }
+  if (!printer.host) return mk('network', 'Mrežna veza', 'skip', 'Nije poznata adresa štampača.')
+
+  // fe80:: = IPv6 link-local. Windows ume da doda stampac bas na ovakvu
+  // adresu preko WSD-a. Ona nije stalna i vezana je za jedan mrezni
+  // adapter — zato stampac "nestaje" i deluje kao da nije prepoznat.
+  if (/^fe80:/i.test(printer.host)) {
+    return mk('network', 'Mrežna veza', 'error',
+      'Štampač je dodat na privremenu adresu (' + printer.host + ') umesto na pravu.',
+      'Adrese koje počinju sa "fe80" Windows dodeljuje sam sebi za lokalnu komunikaciju. ' +
+      'Nisu stalne — menjaju se pri svakom restartu rutera ili štampača, i vezane su za jednu mrežnu karticu. ' +
+      'Zato štampač povremeno „nestane" ili se ponaša kao da nije ispravno prepoznat.\n\n' +
+      'Rešenje: ukloni ovaj štampač i dodaj ga ponovo preko njegove IPv4 adrese ' +
+      '(oblika 192.168.x.x — piše na izveštaju koji štampač sam odštampa, ili u podešavanjima rutera). ' +
+      'Još bolje: u ruteru mu rezerviši stalnu adresu.',
+      [
+        { id: 'open-drivers', label: 'Dodaj štampač ponovo', primary: true },
+        { id: 'rescan', label: 'Proveri ponovo' }
+      ])
+  }
 
   const args = IS_WIN ? ['-n', '2', '-w', '1500', printer.host] : ['-c', '2', '-W', '2', printer.host]
   const r = await run('ping', args, { timeout: 15000 })
@@ -273,11 +363,12 @@ async function checkFirmwareHint (printer, catalogModel) {
 /* ------------------------------------------------------------------ */
 
 async function runAll (ctx) {
-  const { printer, printers, drivers, catalogModel } = ctx || {}
+  const { printer, printers, drivers, catalogModel, usbProblems, usbHubs } = ctx || {}
   const checks = [
     () => checkSpooler(),
     () => checkPrinterExists(printer, printers),
     () => checkUsbDevice(printer),
+    () => checkUsbSignal(printer, usbProblems, usbHubs),
     () => checkNetwork(printer),
     () => checkOffline(printer),
     () => checkPaused(printer),

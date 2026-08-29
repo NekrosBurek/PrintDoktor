@@ -283,4 +283,41 @@ function recipesFor (printer, platform) {
   }
 }
 
-module.exports = { MODELS, findModel, recipesFor, GENERIC_WIN, GENERIC_LINUX }
+/** Lista svih modela iz kataloga - za rucni izbor kada stampac jos nije prikljucen */
+function listModels () {
+  return MODELS.map(m => ({
+    id: m.id,
+    label: m.label,
+    family: m.family,
+    notes: m.notes || [],
+    supplies: m.supplies || null
+  }))
+}
+
+/**
+ * Recepti za IZRICITO izabran model iz kataloga.
+ * Koristi se kada korisnik hoce da instalira stampac koji jos nije
+ * povezan ili ga Windows nije prepoznao.
+ */
+function recipesForModel (modelId, platform) {
+  const isWin = platform === 'win32'
+  const model = MODELS.find(m => m.id === modelId)
+  if (!model) return { model: null, recipes: isWin ? GENERIC_WIN : GENERIC_LINUX }
+
+  const specific = (isWin ? model.win : model.linux) || []
+  const generic = isWin ? GENERIC_WIN : GENERIC_LINUX
+  const seen = new Set(specific.map(r => r.kind + ':' + (r.driverName || '')))
+  const extra = generic.filter(r => !seen.has(r.kind + ':' + (r.driverName || '')))
+  return {
+    model: {
+      id: model.id,
+      label: model.label,
+      notes: model.notes,
+      family: model.family,
+      supplies: model.supplies
+    },
+    recipes: specific.concat(extra)
+  }
+}
+
+module.exports = { MODELS, findModel, recipesFor, recipesForModel, listModels, GENERIC_WIN, GENERIC_LINUX }

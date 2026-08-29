@@ -11,7 +11,8 @@ var S = {
   selected: null,
   info: null,
   settings: {},
-  lastDiag: null
+  lastDiag: null,
+  drvModelId: null
 }
 
 /* ------------------------------------------------------------------ */
@@ -437,9 +438,36 @@ async function applyFix (fixId, btn) {
 /* Drajveri                                                            */
 /* ------------------------------------------------------------------ */
 
+function drvManualMode () {
+  var el2 = $('drvModeManual')
+  return !!(el2 && el2.checked)
+}
+
+async function fillModelSelect () {
+  var sel = $('drvModel')
+  if (!sel || sel.options.length) return
+  var r = await PD.driverCatalog()
+  if (!r.ok) return
+  r.models.forEach(function (m) {
+    var o = el('option')
+    o.value = m.id
+    o.textContent = m.label
+    sel.appendChild(o)
+  })
+}
+
 async function loadDrivers () {
+  await fillModelSelect()
+
+  var manual = drvManualMode()
+  $('drvPrinter').style.display = manual ? 'none' : ''
+  $('drvModel').style.display = manual ? '' : 'none'
+
   var name = $('drvPrinter').value || (S.selected && S.selected.name)
-  var r = await PD.driverRecipes(name)
+  var modelId = manual ? $('drvModel').value : null
+  S.drvModelId = modelId
+
+  var r = await PD.driverRecipes(manual ? { modelId: modelId } : { name: name })
   var info = $('drvModelInfo')
   var host = $('drvRecipes')
   info.innerHTML = ''
@@ -494,7 +522,7 @@ async function runRecipe (rec, btn) {
 
   btn.disabled = true
   busy(true, 'Instaliram… ovo može potrajati par minuta.')
-  var r = await PD.runRecipe(rec.id, name, opts)
+  var r = await PD.runRecipe(rec.id, name, opts, S.drvModelId || null)
   busy(false)
   btn.disabled = false
 
@@ -847,20 +875,48 @@ function updateIntegrationUi (st) {
 }
 
 function initUpdateBar () {
-  PD.onUpdateState(function (s) {
+  var install = $('ubInstall')
+  var later = $('ubLater')
+
+  install.onclick = async function () {
+    install.disabled = true
+    var r = await PD.downloadUpdate()
+    if (!r.ok) { toast(r.message, 'err', 8000); install.disabled = false }
+  }
+  later.onclick = async function () {
+    await PD.dismissUpdate()
+    $('updateBar').classList.remove('on')
+  }
+
+  function show (opts) {
     var bar = $('updateBar')
+    bar.classList.add('on')
+    $('ubText').textContent = opts.text
+    $('ubBarWrap').style.display = opts.showBar ? '' : 'none'
+    $('ubPct').style.display = opts.showBar ? '' : 'none'
+    install.style.display = opts.showButtons ? '' : 'none'
+    later.style.display = opts.showButtons ? '' : 'none'
+  }
+
+  PD.onUpdateState(function (s) {
     if (s.downloading) {
-      bar.classList.add('on')
-      $('ubText').textContent = 'Preuzimam novu verziju ' + (s.version ? 'v' + s.version : '') + '…'
+      show({ text: 'Preuzimam verziju ' + (s.version ? 'v' + s.version : '') + '…', showBar: true, showButtons: false })
       $('ubFill').style.width = (s.percent || 0) + '%'
       $('ubPct').textContent = (s.percent || 0) + '%'
     } else if (s.downloaded) {
-      bar.classList.add('on')
-      $('ubText').textContent = 'Nova verzija je spremna — aplikacija se ponovo pokreće.'
+      show({ text: 'Nova verzija je spremna — aplikacija se ponovo pokreće.', showBar: true, showButtons: false })
       $('ubFill').style.width = '100%'
-      $('ubPct').textContent = '✓'
+      $('ubPct').textContent = 'gotovo'
+    } else if (s.available) {
+      // Odluka je korisnikova — nista se ne preuzima dok ne klikne.
+      install.disabled = false
+      show({
+        text: 'Dostupna je nova verzija v' + s.version + '. Želiš li da je instaliram sada?',
+        showBar: false,
+        showButtons: true
+      })
     } else {
-      bar.classList.remove('on')
+      $('updateBar').classList.remove('on')
     }
   })
 }
@@ -892,6 +948,17 @@ async function start () {
   $('btnDiag').onclick = runDiagnostics
   $('btnDrvRefresh').onclick = loadDrivers
   $('drvPrinter').onchange = loadDrivers
+  $('drvModel').onchange = loadDrivers
+  $('drvModeDetected').onchange = loadDrivers
+  $('drvModeManual').onchange = loadDrivers
+
+  $('btnExportDiag').onclick = async function () {
+    busy(true, 'Prikupljam podatke i pravim izveštaj…')
+    var r = await PD.exportDiagnostics($('diagPrinter').value || (S.selected && S.selected.name))
+    busy(false)
+    toast(r.message, r.ok ? 'ok' : 'err', 9000)
+    if (r.ok && r.path) PD.showItem(r.path)
+  }
   $('queuePrinter').onchange = loadQueue
   $('btnQueueRefresh').onclick = loadQueue
   $('btnHistClear').onclick = async function () { await PD.clearHistory(); loadQueue() }

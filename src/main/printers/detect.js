@@ -129,6 +129,24 @@ const PS_LIST_DRIVERS = [
   '}'
 ].join('\n')
 
+/**
+ * USB habovi. Aktivni (pojacavajuci) produzetak se Windows-u prijavljuje
+ * kao hab; pasivni produzni kabl je ELEKTRICNO NEVIDLJIV - njega nijedan
+ * API ne prijavljuje, pa se na njega zakljucuje po potpisu greske.
+ */
+const PS_LIST_HUBS = [
+  '$useCim = $null -ne (Get-Command Get-CimInstance -EA SilentlyContinue)',
+  'if ($useCim) { $h = Get-CimInstance Win32_USBHub } else { $h = Get-WmiObject Win32_USBHub }',
+  '$h | ForEach-Object {',
+  '  New-Object PSObject -Property @{',
+  '    name     = $_.Name',
+  '    deviceId = $_.DeviceID',
+  '    devStatus= $_.Status',
+  '    errorCode= [int]$_.ConfigManagerErrorCode',
+  '  }',
+  '}'
+].join('\n')
+
 function parseUsbId (deviceId) {
   if (!deviceId) return {}
   const m = /VID_([0-9A-Fa-f]{4})&PID_([0-9A-Fa-f]{4})/.exec(deviceId)
@@ -138,11 +156,19 @@ function parseUsbId (deviceId) {
 
 const PRINTER_WORDS = /print|laserjet|deskjet|officejet|photosmart|envy|pixma|imageclass|stylus|ecotank|workforce|epson|canon|brother|samsung|lexmark|kyocera|xerox|ricoh|hewlett|zebra|dymo/i
 
+/**
+ * Potpis losee USB veze (predugacak kabl, produzetak, slab hab).
+ * Windows tada ne uspe da procita deskriptor uredjaja i prijavi ga kao
+ * "Unknown USB Device (Device Descriptor Request Failed)" ili slicno.
+ */
+const USB_DESCRIPTOR_FAIL = /unknown usb device|device descriptor request failed|set address failed|port reset failed|invalid configuration descriptor|nepoznat.*usb/i
+
 async function detectWindows () {
-  const [printers, usb, drivers] = await Promise.all([
+  const [printers, usb, drivers, hubs] = await Promise.all([
     psJson(PS_LIST_PRINTERS),
     psJson(PS_LIST_USB),
-    psJson(PS_LIST_DRIVERS)
+    psJson(PS_LIST_DRIVERS),
+    psJson(PS_LIST_HUBS)
   ])
 
   const usbDevices = (usb || []).map(d => {
@@ -158,10 +184,28 @@ async function detectWindows () {
       errorText: WIN_CM_ERROR[d.errorCode] || null,
       vid: ids.vid || null,
       pid: ids.pid || null,
+      // Windows nije uspeo da procita ko je uredjaj -> skoro uvek kabl/napajanje
+      descriptorFailure: USB_DESCRIPTOR_FAIL.test(d.name || ''),
       looksLikePrinter: PRINTER_WORDS.test(d.name || '') ||
         d.pnpClass === 'Printer' || d.pnpClass === 'USBPrint' || d.service === 'usbprint'
     }
   })
+
+  // Svi USB uredjaji u nevolji, ne samo stampaci: kada kabl/produzetak
+  // pravi problem, obicno padne i nesto drugo na istoj magistrali.
+  const usbProblems = usbDevices.filter(u => u.descriptorFailure || (u.errorCode && u.errorCode !== 0))
+
+  // PAZNJA: Win32_USBHub vraca i "USB Composite Device" (obicne uredjaje
+  // sa vise funkcija - mis, tastatura, stampac). Oni NISU habovi. Spoljni
+  // hab mora da ima "hub" u imenu i da nije root hab maticne ploce.
+  const usbHubs = (hubs || [])
+    .filter(h => /hub/i.test(String(h.name || '')))
+    .map(h => ({
+      name: h.name || 'USB hab',
+      deviceId: h.deviceId,
+      errorCode: h.errorCode || 0,
+      external: !/ROOT_HUB/i.test(String(h.deviceId || ''))
+    }))
 
   const list = (printers || []).map(p => {
     const errorText = WIN_ERROR_STATE[p.errorState] || null
@@ -201,6 +245,8 @@ async function detectWindows () {
     platform: 'win32',
     printers: list,
     usbDevices: usbDevices.filter(u => u.looksLikePrinter),
+    usbProblems,
+    usbHubs,
     drivers: (drivers || []).map(d => ({
       name: String(d.name || '').split(',')[0],
       full: d.name,
@@ -349,11 +395,29 @@ function extractLinuxError (stateText) {
 /* Zajednicko                                                          */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Da li je adresa IPv6 "link-local" (pocinje sa fe80::).
+ *
+ * Windows ume da doda stampac preko WSD-a bas na ovakvu adresu. Ona vazi
+ * samo unutar jednog mreznog segmenta, menja se, i vezana je za konkretan
+ * mrezni adapter (zato joj treba %scope). Kada korisnik vidi "fe80" u
+ * imenu ili portu stampaca, to je znak da stampac NIJE uredno dodat.
+ */
+function isLinkLocal (host) {
+  return /^fe80:/i.test(String(host || ''))
+}
+
 /** Izvlaci IP ili hostname iz porta / URI-ja (za SNMP i mrezne provere) */
 function extractHost (s) {
   const t = String(s || '')
   const ip = /(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})/.exec(t)
   if (ip) return ip[1]
+  // IPv6 u uglastim zagradama: http://[fe80::1%12]:3911/
+  const v6b = /\[([0-9a-f:]+(?:%[0-9a-z]+)?)\]/i.exec(t)
+  if (v6b) return v6b[1]
+  // goli fe80:: oblik (npr. u imenu porta)
+  const v6 = /(fe80:[0-9a-f:]*[0-9a-f](?:%[0-9a-z]+)?)/i.exec(t)
+  if (v6) return v6[1]
   const uri = /^(?:ipp|ipps|http|https|socket|lpd):\/\/([^/:]+)/i.exec(t)
   if (uri) return uri[1]
   const unc = /^\\\\([^\\]+)/.exec(t)
@@ -401,6 +465,10 @@ async function detect () {
 
   result.printers.forEach(p => { p.virtual = isVirtual(p) })
   result.physical = result.printers.filter(p => !p.virtual)
+  // Linux i nepodrzane platforme nemaju ove liste - normalizuj da
+  // potrosaci nikad ne moraju da proveravaju postojanje.
+  result.usbProblems = result.usbProblems || []
+  result.usbHubs = result.usbHubs || []
   result.scannedAt = new Date().toISOString()
   return result
 }
@@ -412,6 +480,7 @@ module.exports = {
   classifyConnection,
   isVirtual,
   extractHost,
+  isLinkLocal,
   WIN_ERROR_STATE,
   WIN_CM_ERROR,
   WIN_EXT_STATUS

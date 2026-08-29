@@ -33,10 +33,11 @@
 
   <main>
     <div id="updateBar">
-      <span>⬇️</span>
       <span id="ubText">Preuzimam novu verziju…</span>
-      <div class="ub-bar"><div class="ub-fill" id="ubFill"></div></div>
+      <div class="ub-bar" id="ubBarWrap"><div class="ub-fill" id="ubFill"></div></div>
       <span id="ubPct">0%</span>
+      <button class="btn sm primary" id="ubInstall" style="display:none">Instaliraj sada</button>
+      <button class="btn sm ghost" id="ubLater" style="display:none">Podseti kasnije</button>
     </div>
 
     <!-- ============================= POCETAK ============================= -->
@@ -88,10 +89,15 @@
       <h2 class="title">Rešavanje problema</h2>
       <p class="lede">Proveravam sve što najčešće spречava štampanje i nudim popravku jednim klikom.</p>
 
-      <div class="row" style="margin-bottom:16px">
-        <button class="btn primary" id="btnDiag">🩺 Pokreni proveru</button>
+      <div class="row wrap" style="margin-bottom:16px">
+        <button class="btn primary" id="btnDiag">Pokreni proveru</button>
         <select id="diagPrinter" style="max-width:340px"></select>
+        <button class="btn" id="btnExportDiag">Sačuvaj izveštaj</button>
       </div>
+      <p style="font-size:12.5px;color:var(--muted);margin:-8px 0 16px">
+        „Sačuvaj izveštaj" pravi tekstualni fajl sa svim podacima o štampačima, USB uređajima i greškama —
+        pošalji ga kad tražiš pomoć umesto da opisuješ problem rečima.
+      </p>
 
       <div id="diagResult"></div>
     </section>
@@ -101,9 +107,21 @@
       <h2 class="title">Drajveri</h2>
       <p class="lede">Drajver je program koji omogućava računaru da razgovara sa štampačem. Ako štampač ne radi ili ga uopšte nema na listi — rešenje je najčešće ovde.</p>
 
-      <div class="row" style="margin-bottom:16px">
-        <select id="drvPrinter" style="max-width:340px"></select>
-        <button class="btn sm" id="btnDrvRefresh">🔄 Osveži</button>
+      <div class="card" style="margin-bottom:16px">
+        <h3>Za koji štampač?</h3>
+        <div class="row wrap">
+          <label class="chk" style="margin:0"><input type="radio" name="drvMode" id="drvModeDetected" checked> Štampač koji je već na listi</label>
+          <label class="chk" style="margin:0"><input type="radio" name="drvMode" id="drvModeManual"> Nije na listi — biram model sam</label>
+        </div>
+        <div class="row wrap" style="margin-top:12px">
+          <select id="drvPrinter" style="max-width:340px"></select>
+          <select id="drvModel" style="max-width:340px;display:none"></select>
+          <button class="btn sm" id="btnDrvRefresh">Osveži</button>
+        </div>
+        <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0" id="drvModeHint">
+          Ako štampač uopšte nije prikazan — priključen je ali ga Windows ne vidi, ili ga tek instaliraš —
+          izaberi „Nije na listi" i pronađi model ručno.
+        </p>
       </div>
 
       <div id="drvModelInfo"></div>
@@ -245,9 +263,10 @@
 
       <div class="card">
         <h3>Ažuriranje</h3>
-        <label class="chk"><input type="checkbox" id="setAutoUpdate"> Automatski preuzmi i instaliraj nove verzije</label>
+        <label class="chk"><input type="checkbox" id="setAutoUpdate"> Proveravaj da li postoji nova verzija</label>
         <p style="font-size:12.5px;color:var(--muted);margin:6px 0 12px">
-          Nova verzija se preuzima u pozadini i instalira sama. Ne moraš ništa da skidaš.
+          Kada izađe nova verzija, javiću ti i <b>pitati da li da je instaliram</b>.
+          Preuzimanje kreće tek kada ti to potvrdiš — ništa se ne instalira samo od sebe.
         </p>
         <div class="row">
           <button class="btn" id="btnCheckUpdate">🔄 Proveri ažuriranje sada</button>

@@ -11,6 +11,7 @@ const jobs = require('./printers/jobs')
 const catalog = require('./drivers/catalog')
 const installer = require('./drivers/install')
 const diagnostics = require('./diagnostics')
+const report = require('./diagnostics/report')
 const render = require('./print/render')
 const store = require('./store')
 const updater = require('./updater')
@@ -232,7 +233,9 @@ function registerIpc () {
         printer,
         printers: data.printers,
         drivers: data.drivers,
-        catalogModel: model
+        catalogModel: model,
+        usbProblems: data.usbProblems,
+        usbHubs: data.usbHubs
       })
       return ok({ result, printer })
     } catch (err) {
@@ -253,23 +256,103 @@ function registerIpc () {
     }
   })
 
-  /* --- drajveri --- */
-  ipcMain.handle('drivers:recipes', async (e, name) => {
+  ipcMain.handle('diag:export', async (e, printerName) => {
     try {
+      const data = await scan(false)
+      const printer = findPrinter(data, printerName)
+      const model = catalog.findModel(printer)
+
+      const [diagResult, jobList, supplyData] = await Promise.all([
+        diagnostics.runAll({
+          printer,
+          printers: data.printers,
+          drivers: data.drivers,
+          catalogModel: model,
+          usbProblems: data.usbProblems,
+          usbHubs: data.usbHubs
+        }),
+        jobs.currentJobs(printer && printer.name).catch(() => []),
+        printer
+          ? supplies.read(printer, {
+            community: store.getSettings().snmpCommunity,
+            counter: store.getCounter(printer.name),
+            spec: model && model.supplies
+          }).catch(() => null)
+          : Promise.resolve(null)
+      ])
+
+      const logPath = log.transports.file.getFile().path
+      const text = report.build({
+        appInfo: {
+          version: APP_VERSION,
+          platform: process.platform,
+          arch: process.arch,
+          osRelease: os.release(),
+          osName: friendlyOsName(),
+          electron: process.versions.electron,
+          node: process.versions.node,
+          hostname: os.hostname(),
+          user: os.userInfo().username,
+          isPackaged: app.isPackaged,
+          snmp: supplies.snmpAvailable()
+        },
+        scan: data,
+        diag: diagResult,
+        jobs: jobList,
+        supplies: supplyData,
+        settings: store.getSettings(),
+        logTail: report.tailLog(logPath, 80)
+      })
+
+      const r = await dialog.showSaveDialog(mainWindow, {
+        title: 'Sačuvaj dijagnostički izveštaj',
+        defaultPath: path.join(app.getPath('desktop'), report.defaultFileName()),
+        filters: [{ name: 'Tekstualni fajl', extensions: ['txt'] }]
+      })
+      if (r.canceled || !r.filePath) return fail('Otkazano.')
+
+      fs.writeFileSync(r.filePath, text, 'utf8')
+      return ok({
+        path: r.filePath,
+        message: 'Izveštaj je sačuvan. Pošalji ovaj fajl kad tražiš pomoć.'
+      })
+    } catch (err) {
+      log.error('diag:export', err)
+      return fail('Izveštaj nije napravljen: ' + err.message)
+    }
+  })
+
+  /* --- drajveri --- */
+  ipcMain.handle('drivers:catalog', async () => ok({ models: catalog.listModels() }))
+
+  ipcMain.handle('drivers:recipes', async (e, arg) => {
+    try {
+      // arg moze biti ime stampaca (staro ponasanje) ili {name, modelId}
+      const name = typeof arg === 'string' ? arg : (arg && arg.name)
+      const modelId = typeof arg === 'object' && arg ? arg.modelId : null
+
+      // Izricito izabran model iz kataloga -> stampac ne mora ni da postoji.
+      if (modelId) {
+        const r = catalog.recipesForModel(modelId, process.platform)
+        return ok({ ...r, printer: null, manual: true })
+      }
+
       const data = await scan(false)
       const printer = findPrinter(data, name)
       const r = catalog.recipesFor(printer, process.platform)
-      return ok({ ...r, printer })
+      return ok({ ...r, printer, manual: false })
     } catch (err) {
       return fail(err.message)
     }
   })
 
-  ipcMain.handle('drivers:run', async (e, { recipeId, printerName, opts }) => {
+  ipcMain.handle('drivers:run', async (e, { recipeId, printerName, modelId, opts }) => {
     try {
       const data = await scan(false)
-      const printer = findPrinter(data, printerName)
-      const { recipes } = catalog.recipesFor(printer, process.platform)
+      const printer = modelId ? null : findPrinter(data, printerName)
+      const { recipes } = modelId
+        ? catalog.recipesForModel(modelId, process.platform)
+        : catalog.recipesFor(printer, process.platform)
       const recipe = recipes.find(r => r.id === recipeId)
       if (!recipe) return fail('Recept nije pronađen.')
 
