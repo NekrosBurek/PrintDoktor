@@ -423,7 +423,6 @@ async function applyFix (fixId, ctx = {}) {
       if (IS_WIN) {
         const r = await powershell([
           '$n = ' + psq(name),
-          'if (Get-Command Set-Printer -EA SilentlyContinue -and (Get-Command Get-Printer -EA SilentlyContinue)) { }',
           '$w = Get-WmiObject Win32_Printer | Where-Object { $_.Name -eq $n }',
           'if ($w) { $w.SetDefaultPrinter() | Out-Null; "OK" } else { throw "nije pronadjen" }'
         ].join('\n'), { timeout: 30000 })

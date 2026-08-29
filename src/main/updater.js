@@ -81,7 +81,25 @@ function closeSplash () {
  * @param {boolean} opts.autoInstall - true = instaliraj cim se preuzme
  */
 function init (opts = {}) {
-  if (!autoUpdater) return
+  // IPC se registruje UVEK — i kada electron-updater nije dostupan —
+  // da UI dobije uredan odgovor umesto "No handler registered" greske.
+  ipcMain.handle('update:check', async () => check({ silent: false }))
+
+  ipcMain.handle('update:install-now', async () => {
+    if (autoUpdater && state.downloaded) {
+      closeSplash()
+      autoUpdater.quitAndInstall(true, true)
+      return { ok: true }
+    }
+    return { ok: false, message: 'Nova verzija još nije preuzeta.' }
+  })
+
+  ipcMain.handle('update:get-state', async () => ({ ...state, currentVersion: app.getVersion() }))
+
+  if (!autoUpdater) {
+    state.error = 'Modul za ažuriranje nije dostupan.'
+    return
+  }
 
   autoUpdater.logger = log
   autoUpdater.autoDownload = true          // preuzimanje krece samo od sebe
@@ -142,20 +160,6 @@ function init (opts = {}) {
     closeSplash()
   })
 
-  ipcMain.handle('update:check', async () => {
-    return check({ silent: false })
-  })
-
-  ipcMain.handle('update:install-now', async () => {
-    if (state.downloaded) {
-      closeSplash()
-      autoUpdater.quitAndInstall(true, true)
-      return { ok: true }
-    }
-    return { ok: false, message: 'Nova verzija još nije preuzeta.' }
-  })
-
-  ipcMain.handle('update:get-state', async () => ({ ...state, currentVersion: app.getVersion() }))
 }
 
 async function check (opts = {}) {

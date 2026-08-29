@@ -18,7 +18,10 @@ const updater = require('./updater')
 log.transports.file.level = 'info'
 log.catchErrors({ showDialog: false })
 
-const IS_DEV = process.argv.includes('--dev') || !app.isPackaged
+// Razvojni rezim = program nije pakovan (utice na auto-update i sl.)
+const IS_DEV = !app.isPackaged
+// DevTools se otvara SAMO uz izricit --dev (npm run dev), nikada sam od sebe.
+const OPEN_DEVTOOLS = process.argv.includes('--dev')
 
 let mainWindow = null
 /** slike prosledjene preko "Otvori pomocu" / drag-drop na ikonicu */
@@ -97,7 +100,7 @@ function createWindow () {
     return { action: 'deny' }
   })
 
-  if (IS_DEV) mainWindow.webContents.openDevTools({ mode: 'detach' })
+  if (OPEN_DEVTOOLS) mainWindow.webContents.openDevTools({ mode: 'detach' })
   Menu.setApplicationMenu(null)
 }
 

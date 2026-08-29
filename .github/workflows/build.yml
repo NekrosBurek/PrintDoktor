@@ -20,7 +20,7 @@ jobs:
     outputs:
       version: ${{ steps.calc.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - id: calc
         shell: bash
         run: |
@@ -40,11 +40,11 @@ jobs:
             naziv: Linux
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - name: Postavi verziju ${{ needs.verzija.outputs.version }}
@@ -62,7 +62,7 @@ jobs:
         run: npx electron-builder --publish always
 
       - name: Sacuvaj artefakte
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: printdoktor-${{ matrix.naziv }}
           path: |
