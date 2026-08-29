@@ -18,6 +18,13 @@ const updater = require('./updater')
 log.transports.file.level = 'info'
 log.catchErrors({ showDialog: false })
 
+// Verziju citamo iz package.json, ne iz app.getVersion().
+// Razlog: kada se Electron pokrene sa putanjom do FAJLA (a ne foldera),
+// app.getVersion() vraca verziju samog Electron-a (22.3.27) umesto nase.
+// U instaliranoj verziji su obe iste, ali ovako je uvek tacno.
+const pkg = require('../../package.json')
+const APP_VERSION = pkg.version || app.getVersion()
+
 // Razvojni rezim = program nije pakovan (utice na auto-update i sl.)
 const IS_DEV = !app.isPackaged
 // DevTools se otvara SAMO uz izricit --dev (npm run dev), nikada sam od sebe.
@@ -141,7 +148,7 @@ function fail (message, extra) { return { ok: false, message, ...(extra || {}) }
 function registerIpc () {
   /* --- sistem --- */
   ipcMain.handle('app:info', async () => ok({
-    version: app.getVersion(),
+    version: APP_VERSION,
     platform: process.platform,
     arch: process.arch,
     osRelease: os.release(),
@@ -336,7 +343,7 @@ function registerIpc () {
       const data = await scan(false)
       const printer = findPrinter(data, name)
       if (!printer) return fail('Štampač nije pronađen.')
-      const r = await render.printTestPage(printer, { appVersion: app.getVersion(), silent: true })
+      const r = await render.printTestPage(printer, { appVersion: APP_VERSION, silent: true })
       if (r.ok) {
         store.addPages(printer.name, 1)
         store.addHistory({ printer: printer.name, title: 'Probna strana', kind: 'test', pages: 1, signature: 'test-page' })
@@ -481,6 +488,8 @@ function friendlyOsName () {
 /* ------------------------------------------------------------------ */
 
 app.whenReady().then(() => {
+  log.info('PrintDoktor ' + APP_VERSION + ' — ' + friendlyOsName() + ' ' + process.arch +
+    ' — Electron ' + process.versions.electron + (app.isPackaged ? ' (instalirano)' : ' (razvoj)'))
   nativeTheme.themeSource = 'dark'
   registerIpc()
   updater.init()
