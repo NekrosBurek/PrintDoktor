@@ -8,6 +8,7 @@ const log = require('electron-log')
 const detect = require('./printers/detect')
 const supplies = require('./printers/supplies')
 const jobs = require('./printers/jobs')
+const usbwatch = require('./printers/usbwatch')
 const catalog = require('./drivers/catalog')
 const installer = require('./drivers/install')
 const diagnostics = require('./diagnostics')
@@ -100,7 +101,7 @@ function createWindow () {
     }
   })
 
-  mainWindow.on('closed', () => { mainWindow = null })
+  mainWindow.on('closed', () => { usbwatch.stop(); mainWindow = null })
 
   // spoljasnji linkovi u sistemskom pregledacu, ne u aplikaciji
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
@@ -255,6 +256,21 @@ function registerIpc () {
     } catch (err) {
       return fail(err.message)
     }
+  })
+
+  /* --- zivo pracenje USB porta (dok korisnik menja kabl) --- */
+  ipcMain.handle('usb:snapshot', async () => {
+    try { return ok({ snap: await usbwatch.snapshot() }) } catch (err) { return fail(err.message) }
+  })
+
+  ipcMain.handle('usb:watch', async (e, on) => {
+    if (!on) { usbwatch.stop(); return ok({ watching: false }) }
+    usbwatch.start((snap) => {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send('usb:changed', snap)
+      }
+    }, 3000)
+    return ok({ watching: true })
   })
 
   ipcMain.handle('diag:export', async (e, printerName) => {

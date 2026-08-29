@@ -99,6 +99,30 @@
         pošalji ga kad tražiš pomoć umesto da opisuješ problem rečima.
       </p>
 
+      <div class="card" id="usbTestCard">
+        <div class="row between" style="margin-bottom:4px">
+          <h3 style="margin:0">Uživo praćenje USB porta</h3>
+          <button class="btn sm" id="btnUsbWatch">Uključi praćenje</button>
+        </div>
+        <p style="font-size:13px;color:var(--muted);margin:8px 0 16px;max-width:640px">
+          Dok je praćenje uključeno, menjaj kabl, port ili sklanjaj produžetak —
+          rezultat se prikazuje odmah, bez klikanja. Menjaj <b>jednu po jednu stvar</b>
+          da bi znao šta je zapravo pomoglo.
+        </p>
+        <div id="usbTestBody" class="empty">Praćenje je isključeno.</div>
+
+        <div id="usbSteps" style="margin-top:18px;display:none">
+          <div style="font-size:10.5px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--dim);margin-bottom:10px">Redosled provere</div>
+          <ol style="margin:0;padding-left:20px;font-size:13.5px;color:var(--muted);line-height:1.9">
+            <li>Skloni produžetak — štampač <b>kratkim kablom direktno</b> u računar</li>
+            <li>Ako i dalje pada: <b>zadnji</b> USB port na kućištu, po mogućstvu <b>crni</b> (2.0), ne plavi</li>
+            <li>Isključi štedljivi režim (dugme se pojavljuje uz grešku) i isključi/uključi štampač</li>
+            <li>Ako i dalje pada: <b>drugi USB kabl</b></li>
+            <li>Ako ni to: štampač na <b>drugi računar</b> — tako se vidi da li je kvar u štampaču</li>
+          </ol>
+        </div>
+      </div>
+
       <div id="diagResult"></div>
     </section>
 

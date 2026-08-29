@@ -458,6 +458,73 @@ async function applyFix (fixId, btn) {
   }
 }
 
+
+/* ------------------------------------------------------------------ */
+/* Zivo pracenje USB porta                                             */
+/* ------------------------------------------------------------------ */
+
+var usbWatching = false
+
+function renderUsbSnap (snap) {
+  var host = $('usbTestBody')
+  if (!snap || !snap.supported) {
+    host.className = 'empty'
+    host.textContent = 'Praćenje USB-a radi samo na Windows-u.'
+    return
+  }
+
+  host.className = ''
+  var tone = { ok: 'ok', warn: 'warn', fail: 'error', none: 'info' }[snap.verdict] || 'info'
+  var icon = snap.verdict === 'ok' ? ICO.check : (snap.verdict === 'fail' ? ICO.warn : ICO.warn)
+
+  var box = el('div', 'verdict ' + (tone === 'error' ? 'error' : (tone === 'ok' ? 'ok' : 'warn')))
+  box.appendChild(el('div', 'big', icon))
+  box.appendChild(el('div', 'txt',
+    '<strong>' + esc(snap.headline) + '</strong>' +
+    '<span>Osveženo ' + fmtDate(snap.at) +
+    (snap.changed ? ' — <b>stanje se upravo promenilo</b>' : '') + '</span>'))
+
+  host.innerHTML = ''
+  host.appendChild(box)
+
+  if (snap.devices && snap.devices.length) {
+    var t = el('table', 'tbl')
+    t.innerHTML = '<tr><th>Uređaj</th><th>Stanje</th></tr>'
+    snap.devices.forEach(function (d) {
+      var stanje = d.descriptorFailure
+        ? '<span style="color:var(--err)">nije prepoznat</span>'
+        : (d.errorCode ? '<span style="color:var(--err)">' + esc(d.errorText || ('greška ' + d.errorCode)) + '</span>'
+                       : '<span style="color:var(--ok)">radi</span>')
+      var tr = el('tr')
+      tr.innerHTML = '<td>' + esc(d.name) + '</td><td>' + stanje + '</td>'
+      t.appendChild(tr)
+    })
+    host.appendChild(t)
+  }
+}
+
+async function toggleUsbWatch () {
+  usbWatching = !usbWatching
+  var b = $('btnUsbWatch')
+  b.textContent = usbWatching ? 'Isključi praćenje' : 'Uključi praćenje'
+  b.classList.toggle('primary', usbWatching)
+  $('usbSteps').style.display = usbWatching ? 'block' : 'none'
+
+  if (!usbWatching) {
+    await PD.watchUsb(false)
+    var host = $('usbTestBody')
+    host.className = 'empty'
+    host.textContent = 'Praćenje je isključeno.'
+    return
+  }
+
+  $('usbTestBody').className = 'empty'
+  $('usbTestBody').textContent = 'Očitavam USB portove…'
+  var r = await PD.usbSnapshot()
+  if (r.ok) renderUsbSnap(r.snap)
+  await PD.watchUsb(true)
+}
+
 /* ------------------------------------------------------------------ */
 /* Drajveri                                                            */
 /* ------------------------------------------------------------------ */
@@ -985,6 +1052,11 @@ async function start () {
   $('drvModel').onchange = loadDrivers
   $('drvModeDetected').onchange = loadDrivers
   $('drvModeManual').onchange = loadDrivers
+
+  $('btnUsbWatch').onclick = toggleUsbWatch
+  PD.onUsbChanged(function (snap) {
+    if (usbWatching) renderUsbSnap(snap)
+  })
 
   $('btnExportDiag').onclick = async function () {
     busy(true, 'Prikupljam podatke i pravim izveštaj…')

@@ -18,6 +18,8 @@ const api = {
   runDiagnostics: (name) => ipcRenderer.invoke('diag:run', name),
   applyFix: (fixId, printerName) => ipcRenderer.invoke('diag:fix', { fixId, printerName }),
   exportDiagnostics: (printerName) => ipcRenderer.invoke('diag:export', printerName),
+  usbSnapshot: () => ipcRenderer.invoke('usb:snapshot'),
+  watchUsb: (on) => ipcRenderer.invoke('usb:watch', on),
 
   /* drajveri */
   driverRecipes: (arg) => ipcRenderer.invoke('drivers:recipes', arg),
@@ -77,6 +79,9 @@ const api = {
   /* dogadjaji iz glavnog procesa */
   onFilesOpened: (cb) => {
     ipcRenderer.on('files:opened', (e, files) => cb(files))
+  },
+  onUsbChanged: (cb) => {
+    ipcRenderer.on('usb:changed', (e, snap) => cb(snap))
   },
   onUpdateState: (cb) => {
     ipcRenderer.on('update:state', (e, state) => cb(state))
