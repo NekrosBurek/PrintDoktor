@@ -3,3 +3,7 @@ dist/
 *.log
 .DS_Store
 Thumbs.db
+
+# Seed-ovano platno sa dizajnima (2.5 MB, pravi se iz design/*.dc.html)
+design/*.html
+!design/*.dc.html

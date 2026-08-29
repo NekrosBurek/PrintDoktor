@@ -1,0 +1,37 @@
+{
+  "artboards": [
+    { "file": "Main.dc.html",        "title": "A · Grafit studio",     "x": 0,    "y": 0,    "w": 1240, "h": 840 },
+    { "file": "Nordijski.dc.html",   "title": "B · Nordijsko svetlo",  "x": 1380, "y": 0,    "w": 1240, "h": 840 },
+    { "file": "Editorijal.dc.html",  "title": "C · Editorijal",        "x": 2760, "y": 0,    "w": 1240, "h": 840 },
+    { "file": "MekiSloj.dc.html",    "title": "D · Meki slojevi",      "x": 0,    "y": 1180, "w": 1240, "h": 840 },
+    { "file": "Svajcarski.dc.html",  "title": "E · Švajcarska mreža",  "x": 1380, "y": 1180, "w": 1240, "h": 840 }
+  ],
+  "annotations": [
+    {
+      "id": "dir-a",
+      "x": 0, "y": -250, "w": 1240,
+      "text": "A · GRAFIT STUDIO\nTamna i precizna, kao profesionalni alat. Mesing na grafitu, monospace brojevi, tanke linije umesto kartica.\nZašto: najmanji skok od onoga što već imaš — ostaje tamno, ali izvedeno kako treba.\nMana: tamna tema je teža za starije oči i slabije se štampa u dokumentaciji."
+    },
+    {
+      "id": "dir-b",
+      "x": 1380, "y": -250, "w": 1240,
+      "text": "B · NORDIJSKO SVETLO\nToplo belo, serifni naslovi (Instrument Serif), mnogo vazduha, jedna tamnozelena boja.\nZašto: najsmirenije i najskuplje deluje; savršeno za nekog ko se plaši tehnike.\nMana: vazduh košta — manje podataka stane na ekran, više skrolovanja u dužim listama."
+    },
+    {
+      "id": "dir-c",
+      "x": 2760, "y": -250, "w": 1240,
+      "text": "C · EDITORIJAL\nBoja papira, Bodoni naslovi, vermilion akcenat, sve na mreži kao u časopisu.\nZašto: jedini pravac koji govori o samoj štampi — najpamtljiviji, ne liči ni na šta drugo.\nMana: najhrabriji izbor; deo korisnika ga doživi kao publikaciju, ne kao alat."
+    },
+    {
+      "id": "dir-d",
+      "x": 0, "y": 950, "w": 1240,
+      "text": "D · MEKI SLOJEVI\nZaobljene kartice, meke senke, Manrope, velika dugmad i prstenasti prikaz tonera.\nZašto: najpristupačniji — najlakše ga razume neko ko ne barata računarima.\nMana: najbliži generičnom izgledu; teško ga je razlikovati od bilo koje druge moderne aplikacije."
+    },
+    {
+      "id": "dir-e",
+      "x": 1380, "y": 950, "w": 1240,
+      "text": "E · ŠVAJCARSKA MREŽA\nCrno-belo, oštre linije bez zaobljenja, ogromna tipografija, signalno crvena samo gde je bitno.\nZašto: najjasnija hijerarhija — u sekundi vidiš šta je najvažnije na ekranu.\nMana: strogo i hladno; kad se pojavi greška, deluje dramatičnije nego što zaista jeste."
+    }
+  ],
+  "launch": { "view": "canvas" }
+}

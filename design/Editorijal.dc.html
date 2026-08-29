@@ -1,0 +1,121 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500;6..96,700&family=Work+Sans:wght@400;500;600&display=swap">
+  <style>
+    body { margin: 0; }
+    a { color: #c0421f; text-decoration: none; }
+    a:hover { color: #963317; }
+  </style>
+</helmet>
+
+<div style="width: 1240px; height: 840px; background: #f2ece1; color: #14110d; font-family: 'Work Sans', 'Segoe UI', system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden;">
+
+  <!-- ============ GORNJA TRAKA ============ -->
+  <div style="border-bottom: 1.5px solid #14110d; padding: 20px 48px; display: flex; align-items: center; justify-content: space-between;">
+    <div style="font-family: 'Bodoni Moda', Didot, Georgia, serif; font-size: 25px; font-weight: 700; letter-spacing: 0.3px;">PrintDoktor</div>
+    <div style="display: flex; gap: 26px; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; font-weight: 500;">
+      <span style="border-bottom: 1.5px solid #c0421f; padding-bottom: 3px;">Početak</span>
+      <span style="color: #6b6459;">Štampači</span>
+      <span style="color: #6b6459;">Problemi</span>
+      <span style="color: #6b6459;">Drajveri</span>
+      <span style="color: #6b6459;">Slike</span>
+      <span style="color: #6b6459;">Istorija</span>
+      <span style="color: #6b6459;">Podešavanja</span>
+    </div>
+  </div>
+
+  <div style="flex-grow: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0;">
+
+    <!-- Levo: naslov -->
+    <div style="grid-column: span 2; border-right: 1px solid #d5cbba; padding: 44px 48px 40px;">
+
+      <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 22px;">
+        <span style="width: 8px; height: 8px; background: #2d6a4a; border-radius: 50%;"></span>
+        <span style="font-size: 11px; letter-spacing: 1.8px; text-transform: uppercase; font-weight: 600; color: #2d6a4a;">Sve provere prošle</span>
+      </div>
+
+      <div style="font-family: 'Bodoni Moda', Didot, Georgia, serif; font-size: 62px; font-weight: 400; line-height: 1.02; letter-spacing: -1px; margin-bottom: 22px;">
+        Štampač<br>je <span style="font-style: italic; color: #c0421f;">spreman.</span>
+      </div>
+
+      <div style="height: 1px; background: #d5cbba; margin-bottom: 22px;"></div>
+
+      <div style="display: flex; gap: 44px; margin-bottom: 34px;">
+        <div style="max-width: 320px; font-size: 14.5px; line-height: 1.62; color: #4a443b;">
+          Prošlo je svih četrnaest provera — servis za štampu, veza, drajver, red čekanja. Nije pronađen nijedan problem.
+        </div>
+        <div style="display: flex; gap: 30px;">
+          <div>
+            <div style="font-family: 'Bodoni Moda', Didot, Georgia, serif; font-size: 38px; line-height: 1;">14</div>
+            <div style="font-size: 10px; letter-spacing: 1.4px; text-transform: uppercase; color: #8a8175; margin-top: 4px;">Provera</div>
+          </div>
+          <div>
+            <div style="font-family: 'Bodoni Moda', Didot, Georgia, serif; font-size: 38px; line-height: 1; color: #c0421f;">0</div>
+            <div style="font-size: 10px; letter-spacing: 1.4px; text-transform: uppercase; color: #8a8175; margin-top: 4px;">Grešaka</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display: flex; gap: 12px;">
+        <div style="background: #14110d; color: #f2ece1; padding: 14px 28px; font-size: 13px; letter-spacing: 1.2px; text-transform: uppercase; font-weight: 600;">Pronađi i reši problem</div>
+        <div style="border: 1.5px solid #14110d; padding: 14px 28px; font-size: 13px; letter-spacing: 1.2px; text-transform: uppercase; font-weight: 600;">Probna strana</div>
+      </div>
+    </div>
+
+    <!-- Desno: stampac -->
+    <div style="padding: 44px 48px 40px; display: flex; flex-direction: column;">
+
+      <div style="font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: #8a8175; margin-bottom: 18px;">Uređaj</div>
+
+      <div style="font-family: 'Bodoni Moda', Didot, Georgia, serif; font-size: 26px; line-height: 1.15; margin-bottom: 5px;">HP LaserJet<br>M15w</div>
+      <div style="font-size: 12px; color: #8a8175; margin-bottom: 26px;">NPI68E1BA · 192.168.1.89</div>
+
+      <div style="display: flex; flex-direction: column; gap: 0; margin-bottom: 30px;">
+        <div style="display: flex; justify-content: space-between; padding: 10px 0; border-top: 1px solid #d5cbba; font-size: 13.5px;">
+          <span style="color: #8a8175;">Stanje</span><span style="color: #2d6a4a; font-weight: 600;">Spreman</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; padding: 10px 0; border-top: 1px solid #d5cbba; font-size: 13.5px;">
+          <span style="color: #8a8175;">Veza</span><span>Mreža (WSD)</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; padding: 10px 0; border-top: 1px solid #d5cbba; font-size: 13.5px;">
+          <span style="color: #8a8175;">Drajver</span><span>IPP Class</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; padding: 10px 0; border-top: 1px solid #d5cbba; border-bottom: 1px solid #d5cbba; font-size: 13.5px;">
+          <span style="color: #8a8175;">Red čekanja</span><span>Prazan</span>
+        </div>
+      </div>
+
+      <div style="flex-grow: 1;"></div>
+
+      <div style="border: 1.5px solid #14110d; padding: 22px 24px;">
+        <div style="font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: #8a8175; margin-bottom: 12px;">Toner CF244A</div>
+        <div style="display: flex; align-items: baseline; gap: 4px; margin-bottom: 14px;">
+          <span style="font-family: 'Bodoni Moda', Didot, Georgia, serif; font-size: 56px; line-height: 0.82; letter-spacing: -1.5px;">68</span>
+          <span style="font-family: 'Bodoni Moda', Didot, Georgia, serif; font-size: 22px; font-style: italic; color: #8a8175;">%</span>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 2px;">
+          <div style="height: 14px; background: #c0421f;"></div><div style="height: 14px; background: #c0421f;"></div>
+          <div style="height: 14px; background: #c0421f;"></div><div style="height: 14px; background: #c0421f;"></div>
+          <div style="height: 14px; background: #c0421f;"></div><div style="height: 14px; background: #c0421f;"></div>
+          <div style="height: 14px; background: #c0421f;"></div><div style="height: 14px; background: #c0421f;"></div>
+          <div style="height: 14px; background: #c0421f;"></div><div style="height: 14px; background: #c0421f;"></div>
+          <div style="height: 14px; background: #c0421f;"></div><div style="height: 14px; background: #c0421f;"></div>
+          <div style="height: 14px; background: #c0421f;"></div><div style="height: 14px; background: #ded4c3;"></div>
+          <div style="height: 14px; background: #ded4c3;"></div><div style="height: 14px; background: #ded4c3;"></div>
+          <div style="height: 14px; background: #ded4c3;"></div><div style="height: 14px; background: #ded4c3;"></div>
+          <div style="height: 14px; background: #ded4c3;"></div><div style="height: 14px; background: #ded4c3;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>
