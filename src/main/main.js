@@ -77,7 +77,7 @@ function createWindow () {
     height: 840,
     minWidth: 900,
     minHeight: 620,
-    backgroundColor: '#141821',
+    backgroundColor: '#faf7f2',
     show: false,
     autoHideMenuBar: true,
     icon: resolveIcon(),
@@ -573,7 +573,7 @@ function friendlyOsName () {
 app.whenReady().then(() => {
   log.info('PrintDoktor ' + APP_VERSION + ' — ' + friendlyOsName() + ' ' + process.arch +
     ' — Electron ' + process.versions.electron + (app.isPackaged ? ' (instalirano)' : ' (razvoj)'))
-  nativeTheme.themeSource = 'dark'
+  nativeTheme.themeSource = 'light'
   registerIpc()
   updater.init()
   createWindow()

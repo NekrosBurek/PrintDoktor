@@ -12,20 +12,20 @@
 
   <nav>
     <div class="brand">
-      <div class="mark">🖨</div>
+      
       <div>
         <h1>PrintDoktor</h1>
         <div class="ver" id="verLabel">v—</div>
       </div>
     </div>
 
-    <button class="navbtn active" data-view="home"><span class="ico">🏠</span> Početak</button>
-    <button class="navbtn" data-view="printers"><span class="ico">🖨</span> Moji štampači</button>
-    <button class="navbtn" data-view="diag"><span class="ico">🩺</span> Rešavanje problema<span class="badge hidden" id="diagBadge">0</span></button>
-    <button class="navbtn" data-view="drivers"><span class="ico">⚙️</span> Drajveri</button>
-    <button class="navbtn" data-view="editor"><span class="ico">🖼</span> Štampanje slika</button>
-    <button class="navbtn" data-view="queue"><span class="ico">📋</span> Red i istorija</button>
-    <button class="navbtn" data-view="settings"><span class="ico">🔧</span> Podešavanja</button>
+    <button class="navbtn active" data-view="home"><span class="ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/></svg></span> Početak</button>
+    <button class="navbtn" data-view="printers"><span class="ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 9V3.5h11V9"/><rect x="3" y="9" width="18" height="7.5" rx="1.5"/><path d="M6.5 14.5h11V21h-11z"/></svg></span> Moji štampači</button>
+    <button class="navbtn" data-view="diag"><span class="ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 4 12L16 12h5"/></svg></span> Rešavanje problema<span class="badge hidden" id="diagBadge">0</span></button>
+    <button class="navbtn" data-view="drivers"><span class="ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/></svg></span> Drajveri</button>
+    <button class="navbtn" data-view="editor"><span class="ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2"/><circle cx="8.5" cy="10" r="1.8"/><path d="m4 17 5-4.5 4 3.5 3-2.5 4 4"/></svg></span> Štampanje slika</button>
+    <button class="navbtn" data-view="queue"><span class="ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5.5l3.5 2"/></svg></span> Red i istorija</button>
+    <button class="navbtn" data-view="settings"><span class="ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M18 7h2M4 12h4M13 12h7M4 17h7M16 17h4"/><circle cx="15.5" cy="7" r="2.2"/><circle cx="9.5" cy="12" r="2.2"/><circle cx="13.5" cy="17" r="2.2"/></svg></span> Podešavanja</button>
 
     <div class="spacer"></div>
     <div class="footnote" id="osLabel"></div>
@@ -43,11 +43,11 @@
     <!-- ============================= POCETAK ============================= -->
     <section class="view active" id="view-home">
       <div class="hero">
-        <h2>Zdravo! 👋</h2>
+        <h2>Sve je spremno.</h2>
         <p>Klikni na dugme ispod — proveriću tvoj štampač i reći ti šta ne valja, na običnom jeziku.</p>
         <div class="row wrap">
-          <button class="btn primary big" id="btnMagic">🔍 Pronađi i reši problem</button>
-          <button class="btn big" id="btnQuickTest">📄 Odštampaj probnu stranu</button>
+          <button class="btn primary big" id="btnMagic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg> Pronađi i reši problem</button>
+          <button class="btn big" id="btnQuickTest"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg> Odštampaj probnu stranu</button>
         </div>
       </div>
 
@@ -59,10 +59,10 @@
       <div class="card">
         <h3>Šta možeš da uradiš</h3>
         <div class="row wrap">
-          <button class="btn" data-goto="editor">🖼 Odštampaj slike</button>
-          <button class="btn" data-goto="drivers">⚙️ Instaliraj štampač</button>
-          <button class="btn" data-goto="queue">📋 Vidi šta čeka na štampu</button>
-          <button class="btn" data-goto="printers">🎨 Proveri toner</button>
+          <button class="btn" data-goto="editor"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2"/><circle cx="8.5" cy="10" r="1.8"/><path d="m4 17 5-4.5 4 3.5 3-2.5 4 4"/></svg> Odštampaj slike</button>
+          <button class="btn" data-goto="drivers"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/></svg> Instaliraj štampač</button>
+          <button class="btn" data-goto="queue"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg> Vidi šta čeka na štampu</button>
+          <button class="btn" data-goto="printers"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="7.8" r="1.2" fill="currentColor" stroke="none"/><circle cx="15.5" cy="10" r="1.2" fill="currentColor" stroke="none"/></svg> Proveri toner</button>
         </div>
       </div>
     </section>
@@ -74,7 +74,7 @@
 
       <div class="row between" style="margin-bottom:14px">
         <div class="row">
-          <button class="btn sm" id="btnRescan">🔄 Potraži ponovo</button>
+          <button class="btn sm" id="btnRescan"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20 4v5h-5"/></svg> Potraži ponovo</button>
           <label class="chk" style="margin:0"><input type="checkbox" id="showVirtual"> Prikaži i virtuelne (PDF)</label>
         </div>
         <span class="ver" id="scanTime"></span>
@@ -87,7 +87,7 @@
     <!-- =========================== DIJAGNOSTIKA ========================= -->
     <section class="view" id="view-diag">
       <h2 class="title">Rešavanje problema</h2>
-      <p class="lede">Proveravam sve što najčešće spречava štampanje i nudim popravku jednim klikom.</p>
+      <p class="lede">Proveravam sve što najčešće sprečava štampanje i nudim popravku jednim klikom.</p>
 
       <div class="row wrap" style="margin-bottom:16px">
         <button class="btn primary" id="btnDiag">Pokreni proveru</button>
@@ -141,7 +141,7 @@
         <div id="canvasArea">
           <div id="pagesHost"></div>
           <div class="empty" id="editorEmpty">
-            <div style="font-size:44px;margin-bottom:10px">🖼</div>
+            <div style="color:var(--dim);margin-bottom:14px"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2"/><circle cx="8.5" cy="10" r="1.8"/><path d="m4 17 5-4.5 4 3.5 3-2.5 4 4"/></svg></div>
             <div style="font-size:15px;margin-bottom:6px">Prevuci slike ovde</div>
             <div>ili klikni na „Dodaj slike" desno</div>
           </div>
@@ -150,10 +150,10 @@
         <div id="sidebar">
           <div class="grp">
             <h3>Slike</h3>
-            <button class="btn primary" id="btnAddImages" style="width:100%">➕ Dodaj slike</button>
+            <button class="btn primary" id="btnAddImages" style="width:100%"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg> Dodaj slike</button>
             <div class="row" style="margin-top:8px">
-              <button class="btn sm grow" id="btnAutoArrange">🧩 Poređaj</button>
-              <button class="btn sm grow" id="btnClearAll">🗑 Obriši sve</button>
+              <button class="btn sm grow" id="btnAutoArrange"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg> Poređaj</button>
+              <button class="btn sm grow" id="btnClearAll"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 7V5h4v2M6 7l1 13h10l1-13"/></svg> Obriši sve</button>
             </div>
           </div>
 
@@ -199,15 +199,15 @@
               </select>
             </label>
             <div class="row" style="margin-top:6px">
-              <button class="btn sm grow" id="btnFitPage">⤢ Na celu stranu</button>
-              <button class="btn sm grow danger" id="btnDelItem">🗑 Obriši</button>
+              <button class="btn sm grow" id="btnFitPage"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3H3v6M15 21h6v-6M3 3l7 7M21 21l-7-7"/></svg> Na celu stranu</button>
+              <button class="btn sm grow danger" id="btnDelItem"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 7V5h4v2M6 7l1 13h10l1-13"/></svg> Obriši</button>
             </div>
           </div>
 
           <div class="grp">
             <h3>Strane</h3>
             <div class="row">
-              <button class="btn sm grow" id="btnAddPage">➕ Nova strana</button>
+              <button class="btn sm grow" id="btnAddPage"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg> Nova strana</button>
             </div>
           </div>
 
@@ -219,8 +219,8 @@
             <label class="field"><span>Broj kopija</span>
               <input type="number" id="numCopies" value="1" min="1" max="99">
             </label>
-            <button class="btn primary" id="btnPrint" style="width:100%;margin-bottom:8px">🖨 Štampaj</button>
-            <button class="btn" id="btnPdf" style="width:100%">📄 Sačuvaj kao PDF</button>
+            <button class="btn primary" id="btnPrint" style="width:100%;margin-bottom:8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 9V3.5h11V9"/><rect x="3" y="9" width="18" height="7.5" rx="1.5"/><path d="M6.5 14.5h11V21h-11z"/></svg> Štampaj</button>
+            <button class="btn" id="btnPdf" style="width:100%"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg> Sačuvaj kao PDF</button>
           </div>
         </div>
       </div>
@@ -233,8 +233,8 @@
 
       <div class="row" style="margin-bottom:14px">
         <select id="queuePrinter" style="max-width:340px"></select>
-        <button class="btn sm" id="btnQueueRefresh">🔄 Osveži</button>
-        <button class="btn sm danger" id="btnQueueClear">🗑 Isprazni red</button>
+        <button class="btn sm" id="btnQueueRefresh"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20 4v5h-5"/></svg> Osveži</button>
+        <button class="btn sm danger" id="btnQueueClear"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 7V5h4v2M6 7l1 13h10l1-13"/></svg> Isprazni red</button>
       </div>
 
       <div class="card pad0" style="margin-bottom:18px">
@@ -269,7 +269,7 @@
           Preuzimanje kreće tek kada ti to potvrdiš — ništa se ne instalira samo od sebe.
         </p>
         <div class="row">
-          <button class="btn" id="btnCheckUpdate">🔄 Proveri ažuriranje sada</button>
+          <button class="btn" id="btnCheckUpdate"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20 4v5h-5"/></svg> Proveri ažuriranje sada</button>
           <span id="updStatus" style="font-size:13px;color:var(--muted)"></span>
         </div>
       </div>
@@ -292,8 +292,8 @@
           <input type="text" id="setSnmp" value="public">
         </label>
         <div class="row" style="margin-top:12px">
-          <button class="btn sm" id="btnOpenLog">📁 Otvori fajl sa zapisima</button>
-          <button class="btn sm" id="btnOpenData">📁 Otvori podatke aplikacije</button>
+          <button class="btn sm" id="btnOpenLog"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg> Otvori fajl sa zapisima</button>
+          <button class="btn sm" id="btnOpenData"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg> Otvori podatke aplikacije</button>
         </div>
       </div>
 

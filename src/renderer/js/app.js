@@ -5,6 +5,30 @@
 // read-only svojstvo koje je postavio contextBridge i srusio bi skriptu.
 const PD = window.pd
 
+
+/* Nacrtane ikone — nema emoji-ja nigde u UI-ju. */
+function svgIcon (paths, size) {
+  size = size || 16
+  return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" ' +
+    'stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' +
+    paths + '</svg>'
+}
+
+var ICO = {
+  page:    svgIcon('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>'),
+  pulse:   svgIcon('<path d="M3 12h4l2.5-6 4 12L16 12h5"/>'),
+  star:    svgIcon('<path d="m12 3.5 2.6 5.6 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.9l6-.8z"/>'),
+  refresh: svgIcon('<path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20 4v5h-5"/>'),
+  image:   svgIcon('<rect x="3" y="4.5" width="18" height="15" rx="2"/><circle cx="8.5" cy="10" r="1.8"/><path d="m4 17 5-4.5 4 3.5 3-2.5 4 4"/>'),
+  globe:   svgIcon('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 2.5 15.3 0 18M12 3c-2.5 2.7-2.5 15.3 0 18"/>'),
+  play:    svgIcon('<path d="M8 5.5 18 12 8 18.5z"/>'),
+  shield:  svgIcon('<path d="M12 3l7 3v5.5c0 4.3-2.9 8.2-7 9.5-4.1-1.3-7-5.2-7-9.5V6z"/>', 13),
+  undo:    svgIcon('<path d="M4 12a8 8 0 1 1 2.5 5.8"/><path d="M4 20v-5h5"/>'),
+  plug:    svgIcon('<path d="M9 3v6M15 3v6M6 9h12v3a6 6 0 0 1-12 0z"/><path d="M12 18v3"/>', 34),
+  check:   svgIcon('<path d="m5 12.5 4.5 4.5L19 7.5"/>', 24),
+  warn:    svgIcon('<path d="M12 4 2.5 20h19z"/><path d="M12 10v4.5M12 17.5h.01"/>', 24)
+}
+
 var S = {
   printers: [],
   physical: [],
@@ -136,7 +160,7 @@ function renderPrinterList () {
 
   if (!list.length) {
     host.appendChild(el('div', 'empty',
-      '<div style="font-size:40px;margin-bottom:8px">🔌</div>' +
+      '<div style="color:var(--dim);margin-bottom:10px">' + ICO.plug + '</div>' +
       '<div style="font-size:15px;margin-bottom:6px">Nije pronađen nijedan štampač</div>' +
       '<div>Proveri da li je štampač uključen i povezan, pa klikni „Potraži ponovo".</div>'))
     $('printerDetail').innerHTML = ''
@@ -152,7 +176,7 @@ function renderPrinterList () {
     var bits = [p.connection, p.statusText]
     if (p.driver) bits.push(p.driver)
     mid.appendChild(el('div', 'meta', esc(bits.filter(Boolean).join('  ·  '))))
-    if (p.errorText) mid.appendChild(el('div', 'meta', '<span style="color:var(--err)">⚠ ' + esc(p.errorText) + '</span>'))
+    if (p.errorText) mid.appendChild(el('div', 'meta', '<span style="color:var(--err)">' + esc(p.errorText) + '</span>'))
     item.appendChild(mid)
 
     var tags = el('div', 'row')
@@ -204,15 +228,15 @@ async function renderPrinterDetail (p) {
   var acts = el('div', 'row wrap')
   acts.style.marginTop = '14px'
 
-  var bTest = el('button', 'btn primary sm', '📄 Probna strana')
+  var bTest = el('button', 'btn primary sm', ICO.page + ' Probna strana')
   bTest.onclick = function () { doTestPage(p.name) }
   acts.appendChild(bTest)
 
-  var bDiag = el('button', 'btn sm', '🩺 Proveri problem')
+  var bDiag = el('button', 'btn sm', ICO.pulse + ' Proveri problem')
   bDiag.onclick = function () { $('diagPrinter').value = p.name; goto('diag'); runDiagnostics() }
   acts.appendChild(bDiag)
 
-  var bDef = el('button', 'btn sm', '⭐ Postavi kao podrazumevani')
+  var bDef = el('button', 'btn sm', ICO.star + ' Postavi kao podrazumevani')
   bDef.disabled = p.isDefault
   bDef.onclick = async function () {
     busy(true, 'Postavljam…')
@@ -238,13 +262,13 @@ async function renderPrinterDetail (p) {
 
   // toner
   var sup = el('div', 'card')
-  sup.appendChild(el('h3', null, '🎨 Toner / mastilo'))
+  sup.appendChild(el('h3', null, 'Toner / mastilo'))
   sup.appendChild(el('div', 'empty', 'Očitavam…'))
   host.appendChild(sup)
 
   var sr = await PD.readSupplies(p.name)
   sup.innerHTML = ''
-  sup.appendChild(el('h3', null, '🎨 Toner / mastilo'))
+  sup.appendChild(el('h3', null, 'Toner / mastilo'))
 
   if (!sr.ok) {
     sup.appendChild(el('div', 'empty', esc(sr.message)))
@@ -273,8 +297,8 @@ async function renderPrinterDetail (p) {
   }
 
   var srcTxt = {
-    snmp: '✓ Tačan podatak očitan direktno sa štampača (SNMP).',
-    cups: '✓ Tačan podatak očitan preko CUPS-a.',
+    snmp: 'Tačan podatak očitan direktno sa štampača (SNMP).',
+    cups: 'Tačan podatak očitan preko CUPS-a.',
     estimate: null,
     none: null
   }[data.source]
@@ -289,7 +313,7 @@ async function renderPrinterDetail (p) {
       (e.yieldPages ? ' od očekivanih ~' + e.yieldPages : '') + '.'
     sup.appendChild(n)
 
-    var b = el('button', 'btn sm', '🔄 Zamenio sam ketridž — resetuj brojač')
+    var b = el('button', 'btn sm', ICO.refresh + ' Zamenio sam ketridž — resetuj brojač')
     b.style.marginTop = '10px'
     b.onclick = async function () {
       var r = await PD.resetCartridge(p.name)
@@ -315,13 +339,13 @@ function renderHomeSummary () {
 
   if (!S.physical.length) {
     host.className = 'empty'
-    host.innerHTML = '<div style="font-size:38px">🔌</div>Nije pronađen nijedan štampač.<br>Proveri kabl i da li je štampač uključen.'
+    host.innerHTML = '<div style="color:var(--dim);margin-bottom:8px">' + ICO.plug + '</div>Nije pronađen nijedan štampač.<br>Proveri kabl i da li je štampač uključen.'
     return
   }
 
   var problems = S.physical.filter(function (p) { return p.health !== 'ok' })
   var v = el('div', 'verdict ' + (problems.length ? 'error' : 'ok'))
-  v.appendChild(el('div', 'big', problems.length ? '⚠️' : '✅'))
+  v.appendChild(el('div', 'big', problems.length ? ICO.warn : ICO.check))
   var t = el('div', 'txt')
   if (problems.length) {
     t.innerHTML = '<strong>' + problems.length + ' štampač' + (problems.length > 1 ? 'a imaju' : ' ima') + ' problem</strong>' +
@@ -369,7 +393,7 @@ function renderDiagnostics (result) {
   host.innerHTML = ''
 
   var v = el('div', 'verdict ' + result.verdict)
-  v.appendChild(el('div', 'big', result.verdict === 'ok' ? '✅' : (result.verdict === 'warn' ? '⚠️' : '🛑')))
+  v.appendChild(el('div', 'big', result.verdict === 'ok' ? ICO.check : ICO.warn))
   v.appendChild(el('div', 'txt',
     '<strong>' + esc(result.summary) + '</strong><span>Provereno ' +
     result.checks.filter(function (c) { return c.status !== 'skip' }).length + ' stvari · ' + fmtDate(result.ranAt) + '</span>'))
@@ -377,17 +401,17 @@ function renderDiagnostics (result) {
 
   if (result.fixes.length) {
     var fx = el('div', 'card')
-    fx.appendChild(el('h3', null, '🔧 Popravi jednim klikom'))
+    fx.appendChild(el('h3', null, 'Popravi jednim klikom'))
     var row = el('div', 'row wrap')
     result.fixes.forEach(function (f) {
-      var b = el('button', 'btn ' + (f.primary ? 'primary' : ''), esc(f.label) + (f.elevated ? ' 🛡' : ''))
+      var b = el('button', 'btn ' + (f.primary ? 'primary' : ''), esc(f.label) + (f.elevated ? ' ' + ICO.shield : ''))
       b.onclick = function () { applyFix(f.id, b) }
       row.appendChild(b)
     })
     fx.appendChild(row)
     if (result.fixes.some(function (f) { return f.elevated })) {
       fx.appendChild(el('div', 'notice info',
-        '🛡 = Windows će tražiti dozvolu administratora. To je normalno — klikni „Da".'))
+        ICO.shield + ' = Windows će tražiti dozvolu administratora. To je normalno — klikni „Da".'))
     }
     host.appendChild(fx)
   }
@@ -404,7 +428,7 @@ function renderDiagnostics (result) {
     if (c.fixes && c.fixes.length) {
       var acts = el('div', 'acts')
       c.fixes.forEach(function (f) {
-        var b = el('button', 'btn sm' + (f.primary ? ' primary' : ''), esc(f.label) + (f.elevated ? ' 🛡' : ''))
+        var b = el('button', 'btn sm' + (f.primary ? ' primary' : ''), esc(f.label) + (f.elevated ? ' ' + ICO.shield : ''))
         b.onclick = function () { applyFix(f.id, b) }
         acts.appendChild(b)
       })
@@ -477,7 +501,7 @@ async function loadDrivers () {
 
   if (r.model) {
     var c = el('div', 'card')
-    c.appendChild(el('h3', null, '📎 Prepoznat model: ' + esc(r.model.label)))
+    c.appendChild(el('h3', null, 'Prepoznat model: ' + esc(r.model.label)))
     if (r.model.notes && r.model.notes.length) {
       var ul = el('ul')
       ul.style.cssText = 'margin:0;padding-left:20px;font-size:13.5px;color:var(--muted)'
@@ -497,11 +521,11 @@ async function loadDrivers () {
     var h = el('h4')
     h.innerHTML = esc(rec.title) +
       (rec.confidence ? ' <span class="conf ' + rec.confidence + '">' + confLabel[rec.confidence] + '</span>' : '') +
-      (rec.elevated ? ' <span class="tag">🛡 admin</span>' : '')
+      (rec.elevated ? ' <span class="tag">' + ICO.shield + ' admin</span>' : '')
     d.appendChild(h)
     if (rec.description) d.appendChild(el('p', null, esc(rec.description)))
 
-    var b = el('button', 'btn sm primary', rec.kind === 'open-url' ? '🌐 Otvori stranicu' : '▶ Pokreni')
+    var b = el('button', 'btn sm primary', rec.kind === 'open-url' ? ICO.globe + ' Otvori stranicu' : ICO.play + ' Pokreni')
     b.onclick = function () { runRecipe(rec, b) }
     d.appendChild(b)
     card.appendChild(d)
@@ -601,7 +625,7 @@ async function loadQueue () {
       var d = el('div', 'sugg')
       d.appendChild(el('div', 'grow', '<b>' + esc(s.title) + '</b><div class="why">' + esc(s.reason) + '</div>'))
       if (s.entry && s.entry.layout) {
-        var b = el('button', 'btn sm primary', '🖼 Otvori u editoru')
+        var b = el('button', 'btn sm primary', ICO.image + ' Otvori u editoru')
         b.onclick = function () {
           Editor.fromLayout(s.entry.layout)
           goto('editor')
@@ -609,7 +633,7 @@ async function loadQueue () {
         }
         d.appendChild(b)
       } else if (s.entry && s.entry.kind === 'test') {
-        var b2 = el('button', 'btn sm', '📄 Probna strana')
+        var b2 = el('button', 'btn sm', ICO.page + ' Probna strana')
         b2.onclick = function () { doTestPage(name) }
         d.appendChild(b2)
       }
@@ -639,7 +663,7 @@ async function loadQueue () {
         '<td>' + (h.pages || '—') + '</td>'
       var td = el('td')
       if (h.layout) {
-        var b = el('button', 'btn sm', '↻ Ponovi')
+        var b = el('button', 'btn sm', ICO.undo + ' Ponovi')
         b.onclick = function () {
           Editor.fromLayout(h.layout)
           goto('editor')
@@ -870,7 +894,7 @@ async function initSettings () {
 function updateIntegrationUi (st) {
   $('btnIntegration').textContent = st.installed ? 'Isključi' : 'Uključi'
   $('integStatus').textContent = st.installed
-    ? '✓ Uključeno — ' + (st.label || '')
+    ? 'Uključeno — ' + (st.label || '')
     : 'Trenutno isključeno.'
 }
 
@@ -915,6 +939,16 @@ function initUpdateBar () {
         showBar: false,
         showButtons: true
       })
+    } else if (s.error) {
+      install.disabled = false
+      show({ text: s.errorFriendly || 'Ažuriranje nije uspelo.', showBar: false, showButtons: false })
+      $('ubText').style.color = 'var(--warn)'
+      if (s.downloadUrl) {
+        install.style.display = ''
+        install.textContent = 'Otvori stranicu za preuzimanje'
+        install.onclick = function () { PD.openExternal(s.downloadUrl) }
+        later.style.display = ''
+      }
     } else {
       $('updateBar').classList.remove('on')
     }

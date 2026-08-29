@@ -107,14 +107,19 @@ async function checkUsbSignal (printer, usbProblems, usbHubs) {
 
   // Najjaci signal: Windows ne moze ni da procita ko je uredjaj.
   if (descriptorFails.length) {
+    const names = descriptorFails.map(d => '„' + d.name + '"').join(', ')
     return mk('usbsignal', 'Kvalitet USB veze', 'error',
-      'Windows ne uspeva da prepozna uređaj na USB portu (' + descriptorFails.length + (descriptorFails.length === 1 ? ' uređaj' : ' uređaja') + ').',
-      'Ovo skoro nikad nije kvar štampača — to je znak da signal ne stiže čist do računara. ' +
-      'Najčešći uzrok je produžni USB kabl: USB 2.0 standard dozvoljava najviše 5 metara po kablu, ' +
-      'a produžetak taj limit obično probije. Redosled provere: ' +
-      '1) priključi štampač KRATKIM kablom direktno u računar — ako tako proradi, kriv je produžetak; ' +
-      '2) koristi zadnje USB portove na kućištu, ne prednje; ' +
-      '3) ako ti produžetak stvarno treba, uzmi AKTIVNI (sa pojačivačem i napajanjem), ne običan pasivni.',
+      'Windows ne uspeva da prepozna uređaj na USB portu: ' + names + '.',
+      'Ovo skoro nikad nije kvar štampača — signal ili struja ne stižu dovoljno čisto do računara. ' +
+      'Štampač pri paljenju povuče dosta struje, a produžni kabl dodaje otpor i pad napona.\n\n' +
+      'VAŽNO: za USB produžetak ne postoji drajver koji bi ovo rešio. ' +
+      'Pasivni produžetak je samo žica, a aktivni koristi Windows-ov ugrađeni drajver za habove. ' +
+      'Problem je fizički, ne softverski.\n\n' +
+      'Redosled provere:\n' +
+      '1) Priključi štampač KRATKIM kablom direktno u računar. Ako tako proradi — produžetak je kriv.\n' +
+      '2) Koristi zadnje USB portove na kućištu, ne prednje (imaju stabilnije napajanje).\n' +
+      '3) Ako ti produžetak stvarno treba, uzmi AKTIVNI sa sopstvenim napajanjem. ' +
+      'USB 2.0 dozvoljava najviše 5 metara po kablu — pasivni produžetak taj limit obično probije.',
       [
         { id: 'restart-device', label: 'Restartuj USB uređaj', elevated: true },
         { id: 'rescan', label: 'Proveri ponovo', primary: true }

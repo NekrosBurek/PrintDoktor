@@ -18,7 +18,7 @@ const DEFAULTS = {
     defaultPaper: 'A4',
     defaultCopies: 1,
     defaultMarginMm: 10,
-    theme: 'dark'
+    theme: 'light'
   },
   /** brojaci strana po stampacu: { [printerName]: { pagesPrinted, pagesSinceCartridge, cartridgeChangedAt } } */
   counters: {},

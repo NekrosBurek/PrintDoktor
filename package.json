@@ -27,14 +27,23 @@
     "appId": "com.printdoktor.app",
     "productName": "PrintDoktor",
     "copyright": "Copyright (c) 2026",
-    "directories": { "output": "dist", "buildResources": "build" },
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
     "files": [
       "src/**/*",
       "package.json",
       "!**/*.map"
     ],
     "extraResources": [
-      { "from": "resources", "to": "resources", "filter": ["**/*"] }
+      {
+        "from": "resources",
+        "to": "resources",
+        "filter": [
+          "**/*"
+        ]
+      }
     ],
     "publish": [
       {
@@ -46,17 +55,23 @@
     ],
     "win": {
       "target": [
-        { "target": "nsis", "arch": ["x64", "ia32"] }
+        {
+          "target": "nsis",
+          "arch": [
+            "x64",
+            "ia32"
+          ]
+        }
       ],
       "icon": "build/icon.png",
       "artifactName": "${productName}-Setup-${version}-${arch}.${ext}",
       "requestedExecutionLevel": "asInvoker"
     },
     "nsis": {
-      "oneClick": false,
+      "oneClick": true,
       "perMachine": false,
-      "allowToChangeInstallationDirectory": true,
       "allowElevation": true,
+      "runAfterFinish": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "PrintDoktor",
@@ -64,7 +79,11 @@
       "include": "build/installer.nsh"
     },
     "linux": {
-      "target": ["AppImage", "deb", "rpm"],
+      "target": [
+        "AppImage",
+        "deb",
+        "rpm"
+      ],
       "category": "Utility",
       "icon": "build/icon.png",
       "maintainer": "PrintDoktor",
@@ -75,7 +94,16 @@
         "Categories": "Utility;Printing;"
       }
     },
-    "deb": { "depends": ["libnotify4", "libxtst6", "libnss3", "cups-client"] },
-    "appImage": { "artifactName": "${productName}-${version}-${arch}.${ext}" }
+    "deb": {
+      "depends": [
+        "libnotify4",
+        "libxtst6",
+        "libnss3",
+        "cups-client"
+      ]
+    },
+    "appImage": {
+      "artifactName": "${productName}-${version}-${arch}.${ext}"
+    }
   }
 }

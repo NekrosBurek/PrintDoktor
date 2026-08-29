@@ -23,6 +23,33 @@ try {
   log.warn('electron-updater nije dostupan:', e && e.message)
 }
 
+const RELEASES_URL = 'https://github.com/NekrosBurek/PrintDoktor/releases/latest'
+
+/** Tehnicke poruke electron-updater-a prevedene u nesto upotrebljivo. */
+function friendlyUpdateError (msg) {
+  const m = String(msg || '')
+  if (/failed to run uninstaller/i.test(m)) {
+    return 'Instalater nije uspeo da ukloni prethodnu verziju. ' +
+      'Najcesce je razlog to sto je aplikacija jos uvek pokrenuta ili je ' +
+      'prethodna instalacija ostala nedovrsena. Zatvori PrintDoktor u ' +
+      'potpunosti i pokusaj ponovo; ako se ponovi, instaliraj jednom rucno ' +
+      'sa stranice ispod - posle toga ce azuriranje raditi samo.'
+  }
+  if (/net::|ENOTFOUND|ETIMEDOUT|ECONNRESET|getaddrinfo/i.test(m)) {
+    return 'Nema veze sa internetom ili GitHub trenutno nije dostupan. Pokusaj kasnije.'
+  }
+  if (/sha512|checksum|integrity/i.test(m)) {
+    return 'Preuzeta datoteka je ostecena. Pokusaj ponovo - ako se ponovi, preuzmi rucno sa stranice ispod.'
+  }
+  if (/EPERM|EACCES|access denied/i.test(m)) {
+    return 'Windows nije dozvolio izmenu datoteka. Zatvori aplikaciju i pokreni je kao administrator, pa pokusaj ponovo.'
+  }
+  if (/no published versions|404/i.test(m)) {
+    return 'Na GitHub-u trenutno nema objavljene verzije za preuzimanje.'
+  }
+  return 'Azuriranje nije uspelo. Mozes preuzeti novu verziju rucno sa stranice ispod.'
+}
+
 let splash = null
 let state = {
   checking: false,
@@ -32,6 +59,8 @@ let state = {
   percent: 0,
   version: null,
   error: null,
+  errorFriendly: null,
+  downloadUrl: null,
   bytesPerSecond: 0,
   transferred: 0,
   total: 0
@@ -60,7 +89,7 @@ function createSplash () {
     center: true,
     alwaysOnTop: true,
     show: false,
-    backgroundColor: '#141821',
+    backgroundColor: '#faf7f2',
     skipTaskbar: false,
     webPreferences: {
       preload: path.join(__dirname, '..', 'preload', 'preload.js'),
@@ -196,7 +225,14 @@ function init (opts = {}) {
 
   autoUpdater.on('error', (err) => {
     const msg = (err && err.message) || String(err)
-    state = { ...state, checking: false, downloading: false, error: msg }
+    state = {
+      ...state,
+      checking: false,
+      downloading: false,
+      error: msg,
+      errorFriendly: friendlyUpdateError(msg),
+      downloadUrl: RELEASES_URL
+    }
     log.error('Greska pri azuriranju:', msg)
     pushState()
     closeSplash()
