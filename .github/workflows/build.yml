@@ -1,0 +1,88 @@
+name: Build i objavi PrintDoktor
+
+# Svaki push na main pravi novi Release -> instalirane aplikacije ga same povuku.
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - '.gitignore'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  # Verzija se racuna jednom i deli sa svim build-ovima,
+  # da bi Windows i Linux artefakti zavrsili u ISTOM Release-u.
+  verzija:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.calc.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: calc
+        shell: bash
+        run: |
+          BASE=$(node -p "require('./package.json').version.split('.').slice(0,2).join('.')")
+          echo "version=${BASE}.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+          echo "Nova verzija: ${BASE}.${GITHUB_RUN_NUMBER}"
+
+  build:
+    needs: verzija
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            naziv: Windows
+          - os: ubuntu-latest
+            naziv: Linux
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Postavi verziju ${{ needs.verzija.outputs.version }}
+        shell: bash
+        run: npm version "${{ needs.verzija.outputs.version }}" --no-git-tag-version --allow-same-version
+
+      - name: Instaliraj zavisnosti
+        run: npm ci || npm install
+
+      - name: Build ${{ matrix.naziv }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Ne pokusavaj da potpisujes bez sertifikata
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+        run: npx electron-builder --publish always
+
+      - name: Sacuvaj artefakte
+        uses: actions/upload-artifact@v4
+        with:
+          name: printdoktor-${{ matrix.naziv }}
+          path: |
+            dist/*.exe
+            dist/*.AppImage
+            dist/*.deb
+            dist/*.rpm
+            dist/*.yml
+          if-no-files-found: warn
+
+  # electron-builder pravi DRAFT release; kada su oba build-a gotova, objavljujemo ga.
+  objavi:
+    needs: [verzija, build]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Objavi Release v${{ needs.verzija.outputs.version }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v${{ needs.verzija.outputs.version }}"
+          gh release edit "$TAG" --repo "${{ github.repository }}" --draft=false --latest \
+            --notes "Automatski build sa main grane (commit ${{ github.sha }})." \
+            || echo "Release $TAG nije pronadjen ili je vec objavljen."

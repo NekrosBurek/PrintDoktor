@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="sr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src 'self' file: data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>PrintDoktor</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app">
+
+  <nav>
+    <div class="brand">
+      <div class="mark">🖨</div>
+      <div>
+        <h1>PrintDoktor</h1>
+        <div class="ver" id="verLabel">v—</div>
+      </div>
+    </div>
+
+    <button class="navbtn active" data-view="home"><span class="ico">🏠</span> Početak</button>
+    <button class="navbtn" data-view="printers"><span class="ico">🖨</span> Moji štampači</button>
+    <button class="navbtn" data-view="diag"><span class="ico">🩺</span> Rešavanje problema<span class="badge hidden" id="diagBadge">0</span></button>
+    <button class="navbtn" data-view="drivers"><span class="ico">⚙️</span> Drajveri</button>
+    <button class="navbtn" data-view="editor"><span class="ico">🖼</span> Štampanje slika</button>
+    <button class="navbtn" data-view="queue"><span class="ico">📋</span> Red i istorija</button>
+    <button class="navbtn" data-view="settings"><span class="ico">🔧</span> Podešavanja</button>
+
+    <div class="spacer"></div>
+    <div class="footnote" id="osLabel"></div>
+  </nav>
+
+  <main>
+    <div id="updateBar">
+      <span>⬇️</span>
+      <span id="ubText">Preuzimam novu verziju…</span>
+      <div class="ub-bar"><div class="ub-fill" id="ubFill"></div></div>
+      <span id="ubPct">0%</span>
+    </div>
+
+    <!-- ============================= POCETAK ============================= -->
+    <section class="view active" id="view-home">
+      <div class="hero">
+        <h2>Zdravo! 👋</h2>
+        <p>Klikni na dugme ispod — proveriću tvoj štampač i reći ti šta ne valja, na običnom jeziku.</p>
+        <div class="row wrap">
+          <button class="btn primary big" id="btnMagic">🔍 Pronađi i reši problem</button>
+          <button class="btn big" id="btnQuickTest">📄 Odštampaj probnu stranu</button>
+        </div>
+      </div>
+
+      <div class="card" id="homeSummary">
+        <h3>Stanje sistema</h3>
+        <div id="homeSummaryBody" class="empty">Učitavam…</div>
+      </div>
+
+      <div class="card">
+        <h3>Šta možeš da uradiš</h3>
+        <div class="row wrap">
+          <button class="btn" data-goto="editor">🖼 Odštampaj slike</button>
+          <button class="btn" data-goto="drivers">⚙️ Instaliraj štampač</button>
+          <button class="btn" data-goto="queue">📋 Vidi šta čeka na štampu</button>
+          <button class="btn" data-goto="printers">🎨 Proveri toner</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================ STAMPACI ============================ -->
+    <section class="view" id="view-printers">
+      <h2 class="title">Moji štampači</h2>
+      <p class="lede">Klikni na štampač da vidiš detalje, stanje tonera i pošalješ probnu stranu.</p>
+
+      <div class="row between" style="margin-bottom:14px">
+        <div class="row">
+          <button class="btn sm" id="btnRescan">🔄 Potraži ponovo</button>
+          <label class="chk" style="margin:0"><input type="checkbox" id="showVirtual"> Prikaži i virtuelne (PDF)</label>
+        </div>
+        <span class="ver" id="scanTime"></span>
+      </div>
+
+      <div class="plist" id="printerList"></div>
+      <div id="printerDetail"></div>
+    </section>
+
+    <!-- =========================== DIJAGNOSTIKA ========================= -->
+    <section class="view" id="view-diag">
+      <h2 class="title">Rešavanje problema</h2>
+      <p class="lede">Proveravam sve što najčešće spречava štampanje i nudim popravku jednim klikom.</p>
+
+      <div class="row" style="margin-bottom:16px">
+        <button class="btn primary" id="btnDiag">🩺 Pokreni proveru</button>
+        <select id="diagPrinter" style="max-width:340px"></select>
+      </div>
+
+      <div id="diagResult"></div>
+    </section>
+
+    <!-- ============================= DRAJVERI =========================== -->
+    <section class="view" id="view-drivers">
+      <h2 class="title">Drajveri</h2>
+      <p class="lede">Drajver je program koji omogućava računaru da razgovara sa štampačem. Ako štampač ne radi ili ga uopšte nema na listi — rešenje je najčešće ovde.</p>
+
+      <div class="row" style="margin-bottom:16px">
+        <select id="drvPrinter" style="max-width:340px"></select>
+        <button class="btn sm" id="btnDrvRefresh">🔄 Osveži</button>
+      </div>
+
+      <div id="drvModelInfo"></div>
+      <div id="drvRecipes"></div>
+      <div class="card hidden" id="drvLog">
+        <h3>Detalji poslednje akcije</h3>
+        <div id="drvLogBody"></div>
+      </div>
+    </section>
+
+    <!-- ============================== EDITOR ============================ -->
+    <section class="view wide" id="view-editor">
+      <h2 class="title">Štampanje slika</h2>
+      <p class="lede">Prevuci slike sa radne površine direktno na papir ispod, pomeraj ih mišem i podesi veličinu. Ono što vidiš — to se štampa.</p>
+
+      <div id="editorWrap">
+        <div id="canvasArea">
+          <div id="pagesHost"></div>
+          <div class="empty" id="editorEmpty">
+            <div style="font-size:44px;margin-bottom:10px">🖼</div>
+            <div style="font-size:15px;margin-bottom:6px">Prevuci slike ovde</div>
+            <div>ili klikni na „Dodaj slike" desno</div>
+          </div>
+        </div>
+
+        <div id="sidebar">
+          <div class="grp">
+            <h3>Slike</h3>
+            <button class="btn primary" id="btnAddImages" style="width:100%">➕ Dodaj slike</button>
+            <div class="row" style="margin-top:8px">
+              <button class="btn sm grow" id="btnAutoArrange">🧩 Poređaj</button>
+              <button class="btn sm grow" id="btnClearAll">🗑 Obriši sve</button>
+            </div>
+          </div>
+
+          <div class="grp">
+            <h3>Papir</h3>
+            <label class="field"><span>Format</span>
+              <select id="selPaper"></select>
+            </label>
+            <div class="inline2" id="customSize" style="display:none">
+              <label class="field"><span>Širina (mm)</span><input type="number" id="cw" value="210" min="10" max="1000"></label>
+              <label class="field"><span>Visina (mm)</span><input type="number" id="ch" value="297" min="10" max="1000"></label>
+            </div>
+            <label class="field"><span>Orijentacija</span>
+              <select id="selOrient">
+                <option value="portrait">Uspravno</option>
+                <option value="landscape">Položeno</option>
+              </select>
+            </label>
+            <label class="field"><span>Margina: <b id="marginVal">10</b> mm</span>
+              <input type="range" id="rngMargin" min="0" max="30" value="10">
+            </label>
+          </div>
+
+          <div class="grp" id="itemProps" style="display:none">
+            <h3>Izabrana slika</h3>
+            <div class="inline2">
+              <label class="field"><span>X (mm)</span><input type="number" id="ix" step="1"></label>
+              <label class="field"><span>Y (mm)</span><input type="number" id="iy" step="1"></label>
+            </div>
+            <div class="inline2">
+              <label class="field"><span>Širina (mm)</span><input type="number" id="iw" step="1"></label>
+              <label class="field"><span>Visina (mm)</span><input type="number" id="ih" step="1"></label>
+            </div>
+            <label class="chk"><input type="checkbox" id="keepRatio" checked> Zadrži proporcije</label>
+            <label class="field"><span>Rotacija: <b id="rotVal">0</b>°</span>
+              <input type="range" id="rngRot" min="-180" max="180" value="0">
+            </label>
+            <label class="field"><span>Popunjavanje okvira</span>
+              <select id="selFit">
+                <option value="cover">Popuni (seče višak)</option>
+                <option value="contain">Uklopi celu sliku</option>
+                <option value="fill">Rastegni</option>
+              </select>
+            </label>
+            <div class="row" style="margin-top:6px">
+              <button class="btn sm grow" id="btnFitPage">⤢ Na celu stranu</button>
+              <button class="btn sm grow danger" id="btnDelItem">🗑 Obriši</button>
+            </div>
+          </div>
+
+          <div class="grp">
+            <h3>Strane</h3>
+            <div class="row">
+              <button class="btn sm grow" id="btnAddPage">➕ Nova strana</button>
+            </div>
+          </div>
+
+          <div class="grp">
+            <h3>Štampanje</h3>
+            <label class="field"><span>Štampač</span>
+              <select id="selPrinter"></select>
+            </label>
+            <label class="field"><span>Broj kopija</span>
+              <input type="number" id="numCopies" value="1" min="1" max="99">
+            </label>
+            <button class="btn primary" id="btnPrint" style="width:100%;margin-bottom:8px">🖨 Štampaj</button>
+            <button class="btn" id="btnPdf" style="width:100%">📄 Sačuvaj kao PDF</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================ RED / ISTORIJA ====================== -->
+    <section class="view" id="view-queue">
+      <h2 class="title">Red za štampu i istorija</h2>
+      <p class="lede">Ovde vidiš šta trenutno čeka na štampu i šta je ranije štampano.</p>
+
+      <div class="row" style="margin-bottom:14px">
+        <select id="queuePrinter" style="max-width:340px"></select>
+        <button class="btn sm" id="btnQueueRefresh">🔄 Osveži</button>
+        <button class="btn sm danger" id="btnQueueClear">🗑 Isprazni red</button>
+      </div>
+
+      <div class="card pad0" style="margin-bottom:18px">
+        <div style="padding:16px 18px 0"><h3>Trenutno u redu</h3></div>
+        <div id="queueBody"></div>
+      </div>
+
+      <div class="card" id="suggBox">
+        <h3>Predlog — šta bi mogao da odštampaš</h3>
+        <div id="suggBody" class="empty">Nema još dovoljno podataka.</div>
+      </div>
+
+      <div class="card pad0">
+        <div class="row between" style="padding:16px 18px 0">
+          <h3 style="margin:0">Istorija štampanja</h3>
+          <button class="btn sm ghost" id="btnHistClear">Obriši istoriju</button>
+        </div>
+        <div id="histBody"></div>
+      </div>
+    </section>
+
+    <!-- =========================== PODESAVANJA ========================== -->
+    <section class="view" id="view-settings">
+      <h2 class="title">Podešavanja</h2>
+      <p class="lede">Sve je već podešeno kako treba — menjaj samo ako znaš šta radiš.</p>
+
+      <div class="card">
+        <h3>Ažuriranje</h3>
+        <label class="chk"><input type="checkbox" id="setAutoUpdate"> Automatski preuzmi i instaliraj nove verzije</label>
+        <p style="font-size:12.5px;color:var(--muted);margin:6px 0 12px">
+          Nova verzija se preuzima u pozadini i instalira sama. Ne moraš ništa da skidaš.
+        </p>
+        <div class="row">
+          <button class="btn" id="btnCheckUpdate">🔄 Proveri ažuriranje sada</button>
+          <span id="updStatus" style="font-size:13px;color:var(--muted)"></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Desni klik na sliku</h3>
+        <p style="font-size:13px;color:var(--muted);margin:0 0 12px">
+          Dodaje stavku <b>„Štampaj sa PrintDoktor"</b> kada desnim klikom klikneš na sliku u Explorer-u.
+        </p>
+        <div class="row">
+          <button class="btn" id="btnIntegration">Uključi</button>
+          <span id="integStatus" style="font-size:13px;color:var(--muted)"></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Napredno</h3>
+        <label class="chk"><input type="checkbox" id="setAdvanced"> Napredni režim (prikazuje tehničke detalje)</label>
+        <label class="field" style="max-width:260px;margin-top:10px"><span>SNMP community (za mrežne štampače)</span>
+          <input type="text" id="setSnmp" value="public">
+        </label>
+        <div class="row" style="margin-top:12px">
+          <button class="btn sm" id="btnOpenLog">📁 Otvori fajl sa zapisima</button>
+          <button class="btn sm" id="btnOpenData">📁 Otvori podatke aplikacije</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>O programu</h3>
+        <div id="aboutBody" style="font-size:13px;color:var(--muted)"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="toasts"></div>
+<div id="overlay"><div class="box"><div class="spinner"></div><div id="overlayText">Radim…</div></div></div>
+
+<script src="js/editor.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
