@@ -78,7 +78,8 @@ const MODELS = [
       'Ovo je "host-based" (ZjStream) štampač — sav posao radi računar, ne štampač.',
       'Zbog toga NE prijavljuje nivo tonera. PrintDoktor zato procenjuje toner po broju odštampanih strana.',
       'Štampač pri svakom uključenju mora da dobije firmware sa računara. Ako se ništa ne dešava a red za štampu "guta" posao — najčešće je to firmware.',
-      'HP nema zvanični drajver za Windows 11. Radna rešenja su niže.'
+      'HP nema zvanični drajver za Windows 10/11, a Microsoft je iz Windows-a 11 izbacio SVE ugrađene drajvere proizvođača — ostali su samo klasni (IPP, Universal Print).',
+      'Zato je najpouzdaniji put: skinuti stari HP paket za Vista/Win7, raspakovati ga i instalirati .inf fajl. Windows 11 i dalje prihvata te (v3) drajvere za štampače.'
     ],
     supplies: { model: 'CB435A', yieldPages: 1500 },
     win: [
@@ -92,8 +93,8 @@ const MODELS = [
       },
       {
         id: 'hp-p1005-inbox-1020',
-        title: 'Koristi drajver za HP LaserJet 1020 (obilazno rešenje)',
-        description: 'HP 1020 i P1005 koriste isti ZjStream jezik. Ovaj drajver Windows 10/11 ima ugrađen i u praksi se pokazao kao radno rešenje kada zvaničnog drajvera nema. Nije zvanično od HP-a.',
+        title: 'Koristi drajver za HP LaserJet 1020 (ako postoji na računaru)',
+        description: 'HP 1020 i P1005 govore isti ZjStream jezik, pa 1020 drajver radi za P1005. PAŽNJA: Windows 11 više ne dolazi ni sa jednim HP drajverom — ova opcija radi samo ako je 1020 drajver već ranije instaliran ili ga Windows Update povuče. Ako ne uspe, koristi opciju sa .inf fajlom.',
         confidence: 'community',
         elevated: true,
         kind: 'add-printer',
@@ -109,11 +110,12 @@ const MODELS = [
       },
       {
         id: 'hp-p1005-inf',
-        title: 'Instaliraj iz .inf fajla koji si već skinuo',
-        description: 'Ako imaš raspakovan HP drajver, izaberi fasciklu sa .inf fajlom.',
+        title: 'Instaliraj iz .inf fajla (najpouzdanije na Windows 11)',
+        description: 'Skini HP paket za P1000 seriju, raspakuj ga (7-Zip ume da otvori i .exe), pa ovde izaberi .inf fajl iz raspakovane fascikle. Ovo je jedini put koji ne zavisi od Windows Update-a.',
         confidence: 'official',
         elevated: true,
-        kind: 'inf'
+        kind: 'inf',
+        driverName: 'HP LaserJet P1005'
       }
     ],
     linux: [

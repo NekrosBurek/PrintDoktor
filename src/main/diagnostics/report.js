@@ -130,6 +130,20 @@ function build (ctx) {
     out += '      DeviceID  ' + u.deviceId + '\n'
   })
 
+  out += sub('USB kontroleri (' + (scan.usbControllers || []).length + ')')
+  if (!(scan.usbControllers || []).length) out += '  (nema)\n'
+  ;(scan.usbControllers || []).forEach(c => {
+    out += '  \u2022 [' + String(c.generation).toUpperCase() + '] ' + c.name +
+      (c.errorCode ? '   greska=' + c.errorCode : '') + '\n'
+  })
+  {
+    const g = (scan.usbControllers || [])
+    if (g.length && g.every(c => c.generation === 'xhci')) {
+      out += '  NAPOMENA: samo xHCI (USB 3.x) kontroleri - nema starog EHCI.\n'
+      out += '  USB 2.0 uredjaji idu kroz kompatibilni rezim, osetljiviji na slab signal.\n'
+    }
+  }
+
   out += sub('USB habovi (' + (scan.usbHubs || []).length + ')')
   if (!(scan.usbHubs || []).length) out += '  (nema)\n'
   ;(scan.usbHubs || []).forEach(h => {

@@ -147,6 +147,32 @@ const PS_LIST_HUBS = [
   '}'
 ].join('\n')
 
+/**
+ * USB kontroleri. Bitno za dijagnostiku: moderne ploce imaju SAMO xHCI
+ * (USB 3.x). USB 2.0 uredjaji tada idu kroz kompatibilni rezim USB 3
+ * kontrolera, koji je osetljiviji na slab signal nego stari EHCI. Zato
+ * kabl/produzetak koji je radio na Win7 masini ume da padne na novoj.
+ */
+const PS_LIST_CONTROLLERS = [
+  '$useCim = $null -ne (Get-Command Get-CimInstance -EA SilentlyContinue)',
+  'if ($useCim) { $c = Get-CimInstance Win32_USBController } else { $c = Get-WmiObject Win32_USBController }',
+  '$c | ForEach-Object {',
+  '  New-Object PSObject -Property @{',
+  '    name      = $_.Name',
+  '    deviceId  = $_.DeviceID',
+  '    errorCode = [int]$_.ConfigManagerErrorCode',
+  '  }',
+  '}'
+].join('\n')
+
+function controllerGeneration (name) {
+  const n = String(name || '')
+  if (/xhci|extensible|usb ?3|superspeed/i.test(n)) return 'xhci'
+  if (/ehci|enhanced|usb ?2/i.test(n)) return 'ehci'
+  if (/ohci|uhci|universal|open host/i.test(n)) return 'ohci'
+  return 'unknown'
+}
+
 function parseUsbId (deviceId) {
   if (!deviceId) return {}
   const m = /VID_([0-9A-Fa-f]{4})&PID_([0-9A-Fa-f]{4})/.exec(deviceId)
@@ -164,11 +190,12 @@ const PRINTER_WORDS = /print|laserjet|deskjet|officejet|photosmart|envy|pixma|im
 const USB_DESCRIPTOR_FAIL = /unknown usb device|device descriptor request failed|set address failed|port reset failed|invalid configuration descriptor|nepoznat.*usb/i
 
 async function detectWindows () {
-  const [printers, usb, drivers, hubs] = await Promise.all([
+  const [printers, usb, drivers, hubs, controllers] = await Promise.all([
     psJson(PS_LIST_PRINTERS),
     psJson(PS_LIST_USB),
     psJson(PS_LIST_DRIVERS),
-    psJson(PS_LIST_HUBS)
+    psJson(PS_LIST_HUBS),
+    psJson(PS_LIST_CONTROLLERS)
   ])
 
   const usbDevices = (usb || []).map(d => {
@@ -241,12 +268,20 @@ async function detectWindows () {
     }
   })
 
+  const usbControllers = (controllers || []).map(c => ({
+    name: c.name || 'USB kontroler',
+    deviceId: c.deviceId,
+    errorCode: c.errorCode || 0,
+    generation: controllerGeneration(c.name)
+  }))
+
   return {
     platform: 'win32',
     printers: list,
     usbDevices: usbDevices.filter(u => u.looksLikePrinter),
     usbProblems,
     usbHubs,
+    usbControllers,
     drivers: (drivers || []).map(d => ({
       name: String(d.name || '').split(',')[0],
       full: d.name,
@@ -469,6 +504,7 @@ async function detect () {
   // potrosaci nikad ne moraju da proveravaju postojanje.
   result.usbProblems = result.usbProblems || []
   result.usbHubs = result.usbHubs || []
+  result.usbControllers = result.usbControllers || []
   result.scannedAt = new Date().toISOString()
   return result
 }
@@ -481,6 +517,7 @@ module.exports = {
   isVirtual,
   extractHost,
   isLinkLocal,
+  controllerGeneration,
   WIN_ERROR_STATE,
   WIN_CM_ERROR,
   WIN_EXT_STATUS

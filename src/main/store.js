@@ -18,7 +18,10 @@ const DEFAULTS = {
     defaultPaper: 'A4',
     defaultCopies: 1,
     defaultMarginMm: 10,
-    theme: 'light'
+    theme: 'light',
+    // Desni klik na sliku se ukljucuje sam pri prvom pokretanju.
+    // Ovo pamti da smo to vec probali, da ne gnjavimo korisnika ako ga iskljuci.
+    shellIntegrationTried: false
   },
   /** brojaci strana po stampacu: { [printerName]: { pagesPrinted, pagesSinceCartridge, cartridgeChangedAt } } */
   counters: {},

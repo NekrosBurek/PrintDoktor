@@ -235,7 +235,8 @@ function registerIpc () {
         drivers: data.drivers,
         catalogModel: model,
         usbProblems: data.usbProblems,
-        usbHubs: data.usbHubs
+        usbHubs: data.usbHubs,
+        usbControllers: data.usbControllers
       })
       return ok({ result, printer })
     } catch (err) {
@@ -269,7 +270,8 @@ function registerIpc () {
           drivers: data.drivers,
           catalogModel: model,
           usbProblems: data.usbProblems,
-          usbHubs: data.usbHubs
+          usbHubs: data.usbHubs,
+          usbControllers: data.usbControllers
         }),
         jobs.currentJobs(printer && printer.name).catch(() => []),
         printer
@@ -580,6 +582,26 @@ app.whenReady().then(() => {
 
   const settings = store.getSettings()
   if (settings.autoUpdate !== false) updater.startAutoChecks()
+
+  // Pri PRVOM pokretanju sami ukljucimo "Stampaj sa PrintDoktor" u desnom
+  // kliku na sliku. Pise samo u HKCU pa ne trazi admin prava. Radi se
+  // jednom; ako korisnik posle to iskljuci, ne vracamo mu ga.
+  if (!settings.shellIntegrationTried) {
+    setTimeout(async () => {
+      try {
+        const si = require('./shellIntegration')
+        const st = await si.status()
+        if (!st.installed) {
+          const r = await si.install()
+          log.info('Desni klik na sliku:', r.ok ? 'ukljucen automatski' : 'nije uspelo — ' + r.message)
+        }
+      } catch (e) {
+        log.warn('Automatsko ukljucivanje desnog klika nije uspelo:', e && e.message)
+      } finally {
+        store.setSettings({ shellIntegrationTried: true })
+      }
+    }, 2500)
+  }
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()

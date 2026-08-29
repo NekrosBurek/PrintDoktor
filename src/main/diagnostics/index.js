@@ -97,13 +97,27 @@ async function checkUsbDevice (printer) {
  * Taj potpis je ono sto ovde hvatamo — i onda direktno imenujemo
  * produzetak kao najverovatniji uzrok, jer u praksi to i jeste.
  */
-async function checkUsbSignal (printer, usbProblems, usbHubs) {
+async function checkUsbSignal (printer, usbProblems, usbHubs, usbControllers) {
   if (!IS_WIN) return mk('usbsignal', 'Kvalitet USB veze', 'skip', 'Provera važi samo za Windows.')
 
   const problems = usbProblems || []
   const externalHubs = (usbHubs || []).filter(h => h.external)
   const descriptorFails = problems.filter(p => p.descriptorFailure)
   const printerIsUsb = printer && /usb/i.test(printer.connection || '')
+
+  // Moderne ploce cesto imaju SAMO xHCI (USB 3.x) kontroler. USB 2.0
+  // uredjaji tada idu kroz njegov kompatibilni rezim, koji je osetljiviji
+  // na slab signal nego stari EHCI. Zato kabl ili produzetak koji je
+  // godinama radio na Win7 masini ume da padne na novom racunaru.
+  const ctrls = usbControllers || []
+  const onlyXhci = ctrls.length > 0 && ctrls.every(c => c.generation === 'xhci')
+  const xhciNote = onlyXhci
+    ? '\n\nZAŠTO JE RANIJE RADILO, A SADA NE: ovaj računar ima samo USB 3.x (xHCI) ' +
+      'kontrolere — nijedan stari USB 2.0 (EHCI). Stariji računari su imali prave USB 2.0 ' +
+      'kontrolere, koji su znatno tolerantniji na slab signal. Isti kabl zato ume godinama da ' +
+      'radi na starijoj mašini, a da odmah padne na novoj. Ako kućište ima CRNI USB port (2.0), ' +
+      'probaj njega — plavi (3.0) je za ovakav uređaj lošiji izbor.'
+    : ''
 
   // Najjaci signal: Windows ne moze ni da procita ko je uredjaj.
   if (descriptorFails.length) {
@@ -119,10 +133,12 @@ async function checkUsbSignal (printer, usbProblems, usbHubs) {
       '1) Priključi štampač KRATKIM kablom direktno u računar. Ako tako proradi — produžetak je kriv.\n' +
       '2) Koristi zadnje USB portove na kućištu, ne prednje (imaju stabilnije napajanje).\n' +
       '3) Ako ti produžetak stvarno treba, uzmi AKTIVNI sa sopstvenim napajanjem. ' +
-      'USB 2.0 dozvoljava najviše 5 metara po kablu — pasivni produžetak taj limit obično probije.',
+      'USB 2.0 dozvoljava najviše 5 metara po kablu — pasivni produžetak taj limit obično probije.' +
+      xhciNote,
       [
+        { id: 'usb-power', label: 'Isključi štedljivi režim za USB', elevated: true, primary: true },
         { id: 'restart-device', label: 'Restartuj USB uređaj', elevated: true },
-        { id: 'rescan', label: 'Proveri ponovo', primary: true }
+        { id: 'rescan', label: 'Proveri ponovo' }
       ])
   }
 
@@ -368,12 +384,12 @@ async function checkFirmwareHint (printer, catalogModel) {
 /* ------------------------------------------------------------------ */
 
 async function runAll (ctx) {
-  const { printer, printers, drivers, catalogModel, usbProblems, usbHubs } = ctx || {}
+  const { printer, printers, drivers, catalogModel, usbProblems, usbHubs, usbControllers } = ctx || {}
   const checks = [
     () => checkSpooler(),
     () => checkPrinterExists(printer, printers),
     () => checkUsbDevice(printer),
-    () => checkUsbSignal(printer, usbProblems, usbHubs),
+    () => checkUsbSignal(printer, usbProblems, usbHubs, usbControllers),
     () => checkNetwork(printer),
     () => checkOffline(printer),
     () => checkPaused(printer),
@@ -542,6 +558,41 @@ async function applyFix (fixId, ctx = {}) {
         '} else { throw "Ova verzija Windows-a ne podrzava restart uredjaja iz programa." }'
       ].join('\n'), { timeout: 90000 })
       return res(r.ok, 'USB uređaj je restartovan.', 'Nije uspelo. Ručno rešenje: izvuci USB kabl, sačekaj 10 sekundi i vrati ga.', r)
+    }
+
+    case 'usb-power': {
+      if (!IS_WIN) return { ok: false, message: 'Dostupno samo na Windows-u.' }
+      // Dva sloja: globalno "USB selective suspend" u planu napajanja,
+      // i pojedinacno po USB habu ("Allow the computer to turn off this
+      // device to save power"). Oba znaju da prekinu vezu sa stampacem.
+      const SUB_USB = '2a737441-1930-4402-8d77-b2bebba308a3'
+      const SET_SUSPEND = '48e6b7a6-50f5-4782-a5d4-53bb8f07e226'
+      const r = await powershellElevated([
+        'powercfg /SETACVALUEINDEX SCHEME_CURRENT ' + SUB_USB + ' ' + SET_SUSPEND + ' 0',
+        'powercfg /SETDCVALUEINDEX SCHEME_CURRENT ' + SUB_USB + ' ' + SET_SUSPEND + ' 0',
+        'powercfg /SETACTIVE SCHEME_CURRENT',
+        '',
+        '$n = 0',
+        '$dev = Get-WmiObject Win32_PnPEntity | Where-Object { $_.Service -eq "usbhub" -or $_.Service -eq "USBHUB3" -or $_.Service -eq "usbprint" }',
+        'foreach ($d in $dev) {',
+        '  $key = "HKLM:\\SYSTEM\\CurrentControlSet\\Enum\\" + $d.PNPDeviceID + "\\Device Parameters"',
+        '  if (Test-Path $key) {',
+        '    New-ItemProperty -Path $key -Name "AllowIdleIrpInD3" -Value 0 -PropertyType DWord -Force | Out-Null',
+        '    New-ItemProperty -Path $key -Name "EnhancedPowerManagementEnabled" -Value 0 -PropertyType DWord -Force | Out-Null',
+        '    New-ItemProperty -Path $key -Name "SelectiveSuspendEnabled" -Value 0 -PropertyType DWord -Force | Out-Null',
+        '    $n = $n + 1',
+        '  }',
+        '}',
+        '"OK: podeseno uredjaja = " + $n'
+      ].join('\n'), { timeout: 120000 })
+
+      return res(r.ok,
+        'Štedljivi režim za USB portove je isključen. ' +
+        'Isključi i ponovo uključi štampač, pa pokreni proveru — promena važi od sledećeg priključivanja.',
+        'Nije uspelo (potrebna su administratorska prava). ' +
+        'Ručno: Upravljač uređajima → USB kontroleri → svaki „USB Root Hub" → ' +
+        'Svojstva → Upravljanje napajanjem → skini kvačicu sa „Dozvoli računaru da isključi ovaj uređaj".',
+        r)
     }
 
     case 'enable-history':
