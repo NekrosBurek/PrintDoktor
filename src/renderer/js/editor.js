@@ -488,6 +488,7 @@ window.Editor = (function () {
   function planTiles (o) {
     var aw = o.paper.w - o.m * 2
     var ah = o.paper.h - o.m * 2
+    if (o.equal) return planEqual(o, aw, ah)
     var sx = aw - o.overlap
     var sy = ah - o.overlap
     if (sx <= 0 || sy <= 0) return null
@@ -506,6 +507,34 @@ window.Editor = (function () {
       }
     }
     return { cols: cols, rows: rows, tiles: tiles }
+  }
+
+  /**
+   * Slika se sece na cols × rows JEDNAKIH delova u razmeri 1:1 (bez smanjivanja),
+   * svaki deo na svoj list. Preklop se dodaje desno/dole (osim poslednjih).
+   * Ako deo ne staje na papir -> { error, need } (mm koje bi trebalo).
+   */
+  function planEqual (o, aw, ah) {
+    var pw = o.size.w / o.cols
+    var ph = o.size.h / o.rows
+    var needW = pw + (o.cols > 1 ? o.overlap : 0)
+    var needH = ph + (o.rows > 1 ? o.overlap : 0)
+    if (needW > aw + 0.05 || needH > ah + 0.05) {
+      return { error: true, need: { w: round1(needW), h: round1(needH) }, max: { w: round1(aw), h: round1(ah) } }
+    }
+    var tiles = []
+    for (var r = 0; r < o.rows; r++) {
+      for (var c = 0; c < o.cols; c++) {
+        var w = pw + (c < o.cols - 1 ? o.overlap : 0)
+        var h = ph + (r < o.rows - 1 ? o.overlap : 0)
+        tiles.push({
+          row: r, col: c,
+          xMm: round1(o.m + (aw - w) / 2), yMm: round1(o.m + (ah - h) / 2), wMm: round1(w), hMm: round1(h),
+          crop: { xMm: round1(-c * pw), yMm: round1(-r * ph), wMm: round1(o.size.w), hMm: round1(o.size.h) }
+        })
+      }
+    }
+    return { cols: o.cols, rows: o.rows, tiles: tiles }
   }
 
   /** Najveca velicina proporcije ratio (w/h) koja staje u box */
@@ -558,8 +587,20 @@ window.Editor = (function () {
       var paper = paperMm()
       return planTiles({
         paper: paper, m: m, overlap: overlap, size: sizeFor(it, paper),
-        cols: auto ? 0 : opts.cols, rows: auto ? 0 : opts.rows
+        cols: auto ? 0 : opts.cols, rows: auto ? 0 : opts.rows,
+        // kolone × redovi bez fit-a = jednaki delovi, slika ostaje iste velicine
+        equal: !auto && !opts.fit
       })
+    }
+
+    // jednaki delovi: ako deo ne staje uspravno, probaj polozeno (velicina slike se ne dira)
+    if (!auto && !opts.fit) {
+      var bad = function () { return sources.some(function (it) { var pl = planFor(it); return !pl || pl.error }) }
+      if (bad()) {
+        var was = state.orientation
+        state.orientation = was === 'portrait' ? 'landscape' : 'portrait'
+        if (bad()) state.orientation = was
+      }
     }
 
     // uspravno ili polozeno — biramo ono sto trosi manje listova (po prvoj slici)
@@ -575,6 +616,14 @@ window.Editor = (function () {
 
     var plans = sources.map(planFor)
     if (plans.some(function (pl) { return !pl })) return { ok: false, message: 'Margina ili preklop su preveliki za ovaj papir.' }
+    var tooBig = plans.filter(function (pl) { return pl.error })[0]
+    if (tooBig) {
+      return {
+        ok: false,
+        message: 'Jedan deo bi bio ' + tooBig.need.w + ' × ' + tooBig.need.h + ' mm, a na list staje najviše ' +
+          tooBig.max.w + ' × ' + tooBig.max.h + ' mm. Povećaj broj delova, smanji marginu ili uključi „Razvuci na celu površinu".'
+      }
+    }
     var total = plans.reduce(function (n, pl) { return n + pl.tiles.length }, 0)
     if (total > 200) return { ok: false, message: 'To bi bilo ' + total + ' listova — smanji veličinu ili broj delova.' }
 
