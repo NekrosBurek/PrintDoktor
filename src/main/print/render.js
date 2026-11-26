@@ -81,8 +81,13 @@ function buildHtml (layout) {
       }
 
       const fit = it.fit === 'contain' ? 'contain' : (it.fit === 'fill' ? 'fill' : 'cover')
+      // crop = deo velike slike (poster): slika veca od okvira, pomerena
+      const c = it.crop
+      const imgStyle = 'object-fit:' + fit + (c
+        ? ';position:absolute;left:' + num(c.xMm) + 'mm;top:' + num(c.yMm) + 'mm;width:' + num(c.wMm) + 'mm;height:' + num(c.hMm) + 'mm'
+        : '')
       return '<div class="it" style="' + style + '">' +
-        '<img src="' + esc(fileUrl(it.src)) + '" style="object-fit:' + fit + '">' +
+        '<img src="' + esc(fileUrl(it.src)) + '" style="' + imgStyle + '">' +
         (it.caption ? '<span class="cap">' + esc(it.caption) + '</span>' : '') +
         '</div>'
     }).join('\n')

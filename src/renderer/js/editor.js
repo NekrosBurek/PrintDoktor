@@ -128,6 +128,15 @@ window.Editor = (function () {
       img.src = toUrl(it.src)
       img.style.objectFit = it.fit || 'cover'
       img.draggable = false
+      if (it.crop) {
+        // deo velike slike (poster): slika je veca od okvira i pomerena
+        img.style.position = 'absolute'
+        img.style.left = mm2px(it.crop.xMm) + 'px'
+        img.style.top = mm2px(it.crop.yMm) + 'px'
+        img.style.width = mm2px(it.crop.wMm) + 'px'
+        img.style.height = mm2px(it.crop.hMm) + 'px'
+        d.style.cursor = 'default'
+      }
       d.appendChild(img)
     }
 
@@ -160,6 +169,7 @@ window.Editor = (function () {
     state.selectedPage = pageIndex
     render()
     onSelect(it)
+    if (it.crop) return // delovi postera stoje fiksno, inace se ne bi poklopili
 
     var dir = e.target && e.target.dataset ? e.target.dataset.dir : null
     var startX = e.clientX
@@ -353,7 +363,8 @@ window.Editor = (function () {
     var size = paperMm()
     var m = state.marginMm
     var all = []
-    state.pages.forEach(function (p) { all = all.concat(p.items) })
+    var tilePages = state.pages.filter(isTilePage)
+    state.pages.forEach(function (p) { if (!isTilePage(p)) all = all.concat(p.items) })
     if (!all.length) return
 
     var perPage = all.length <= 1 ? 1 : (all.length <= 2 ? 2 : (all.length <= 4 ? 4 : 6))
@@ -364,7 +375,7 @@ window.Editor = (function () {
     var cellH = (size.h - m * 2) / rows
     var gap = 3
 
-    state.pages = []
+    state.pages = tilePages
     var idx = 0
     while (idx < all.length) {
       var page = { items: [] }
@@ -433,6 +444,7 @@ window.Editor = (function () {
               xMm: it.xMm, yMm: it.yMm, wMm: it.wMm, hMm: it.hMm,
               rotation: it.rotation || 0,
               fit: it.fit || 'cover',
+              crop: it.crop,
               fontSizePt: it.fontSizePt,
               color: it.color,
               fontFamily: it.fontFamily
@@ -461,6 +473,151 @@ window.Editor = (function () {
     state.selectedPage = 0
     state.selectedItem = null
     render(); onChange(); onSelect(null)
+  }
+
+  function isTilePage (p) { return p.items.some(function (i) { return i.crop }) }
+
+  /**
+   * Plan deljenja jedne slike velicine size {w,h} (mm) na listove papira paper.
+   * m = margina koju stampac ne stampa, overlap = preklop za lepljenje.
+   * cols/rows = 0 -> racuna se koliko treba da se pokrije cela slika.
+   * Slika se centrira na ukupnoj povrsini svih listova.
+   */
+  function planTiles (o) {
+    var aw = o.paper.w - o.m * 2
+    var ah = o.paper.h - o.m * 2
+    var sx = aw - o.overlap
+    var sy = ah - o.overlap
+    if (sx <= 0 || sy <= 0) return null
+    var cols = o.cols || Math.max(1, Math.ceil((o.size.w - o.overlap) / sx))
+    var rows = o.rows || Math.max(1, Math.ceil((o.size.h - o.overlap) / sy))
+    var ix = (cols * sx + o.overlap - o.size.w) / 2
+    var iy = (rows * sy + o.overlap - o.size.h) / 2
+    var tiles = []
+    for (var r = 0; r < rows; r++) {
+      for (var c = 0; c < cols; c++) {
+        tiles.push({
+          row: r, col: c,
+          xMm: o.m, yMm: o.m, wMm: aw, hMm: ah,
+          crop: { xMm: round1(ix - c * sx), yMm: round1(iy - r * sy), wMm: round1(o.size.w), hMm: round1(o.size.h) }
+        })
+      }
+    }
+    return { cols: cols, rows: rows, tiles: tiles }
+  }
+
+  /** Najveca velicina proporcije ratio (w/h) koja staje u box */
+  function containSize (ratio, box) {
+    var w = box.w
+    var h = w / ratio
+    if (h > box.h) { h = box.h; w = h * ratio }
+    return { w: w, h: h }
+  }
+
+  /**
+   * Deli izabranu sliku (ili sve slike ako nista nije izabrano) na vise listova.
+   * opts: { cols, rows (0 = automatski), target {w,h} (npr. A3) ili null,
+   *         fit (true = razvuci na celu povrsinu, false = zadrzi velicinu slike),
+   *         overlap (mm), labels, autoOrient }
+   */
+  function tileImages (opts) {
+    var sel = selected()
+    var sources = []
+    state.pages.forEach(function (p) {
+      p.items.forEach(function (it) {
+        if (it.type === 'image' && !it.crop && (!sel || sel.crop || it === sel)) sources.push(it)
+      })
+    })
+    if (!sources.length) return { ok: false, message: 'Nema slike za deljenje — prvo dodaj sliku.' }
+
+    var m = state.marginMm
+    var overlap = Math.max(0, Number(opts.overlap) || 0)
+    var auto = !opts.cols || !opts.rows
+
+    function sizeFor (it, paper) {
+      var ratio = it.naturalRatio || (it.wMm / it.hMm) || 1
+      if (!opts.fit) return { w: it.wMm, h: it.hMm }
+      var box
+      if (opts.target) {
+        // ciljni format okrecemo isto kao sliku (polozena slika -> polozen poster)
+        var a = Math.min(opts.target.w, opts.target.h)
+        var b = Math.max(opts.target.w, opts.target.h)
+        box = ratio >= 1 ? { w: b, h: a } : { w: a, h: b }
+      } else {
+        box = {
+          w: opts.cols * (paper.w - m * 2 - overlap) + overlap,
+          h: opts.rows * (paper.h - m * 2 - overlap) + overlap
+        }
+      }
+      return containSize(ratio, box)
+    }
+
+    function planFor (it) {
+      var paper = paperMm()
+      return planTiles({
+        paper: paper, m: m, overlap: overlap, size: sizeFor(it, paper),
+        cols: auto ? 0 : opts.cols, rows: auto ? 0 : opts.rows
+      })
+    }
+
+    // uspravno ili polozeno — biramo ono sto trosi manje listova (po prvoj slici)
+    if (opts.autoOrient && auto) {
+      var counts = {}
+      ;['portrait', 'landscape'].forEach(function (o) {
+        state.orientation = o
+        var pl = planFor(sources[0])
+        counts[o] = pl ? pl.tiles.length : Infinity
+      })
+      state.orientation = counts.landscape < counts.portrait ? 'landscape' : 'portrait'
+    }
+
+    var plans = sources.map(planFor)
+    if (plans.some(function (pl) { return !pl })) return { ok: false, message: 'Margina ili preklop su preveliki za ovaj papir.' }
+    var total = plans.reduce(function (n, pl) { return n + pl.tiles.length }, 0)
+    if (total > 200) return { ok: false, message: 'To bi bilo ' + total + ' listova — smanji veličinu ili broj delova.' }
+
+    // ukloni originale i strane koje ostanu prazne
+    state.pages.forEach(function (p) {
+      p.items = p.items.filter(function (it) { return sources.indexOf(it) < 0 })
+    })
+    state.pages = state.pages.filter(function (p) { return p.items.length })
+
+    var paper = paperMm()
+    sources.forEach(function (it, si) {
+      var pl = plans[si]
+      var name = String(it.src || '').split(/[\\/]/).pop()
+      pl.tiles.forEach(function (t, ti) {
+        var items = [{
+          id: state.nextId++, type: 'image', src: it.src, naturalRatio: it.naturalRatio,
+          xMm: t.xMm, yMm: t.yMm, wMm: t.wMm, hMm: t.hMm, rotation: 0,
+          fit: opts.fit ? 'fill' : (it.fit || 'cover'),
+          crop: t.crop
+        }]
+        if (opts.labels && m >= 5) {
+          items.push({
+            id: state.nextId++, type: 'text',
+            text: name + ' · deo ' + (ti + 1) + '/' + pl.tiles.length +
+              ' · red ' + (t.row + 1) + ', kolona ' + (t.col + 1) +
+              (overlap ? ' · preklop ' + overlap + ' mm' : ''),
+            xMm: m, yMm: round1(paper.h - m + 1), wMm: paper.w - m * 2, hMm: m - 2,
+            fontSizePt: 7, color: '#777777', rotation: 0
+          })
+        }
+        state.pages.push({ items: items })
+      })
+    })
+
+    state.selectedPage = 0
+    state.selectedItem = null
+    render(); onChange(); onSelect(null)
+    var p0 = plans[0]
+    return {
+      ok: true,
+      orientation: state.orientation,
+      message: sources.length === 1
+        ? 'Podeljeno na ' + total + ' listova (' + p0.cols + ' × ' + p0.rows + ').'
+        : sources.length + ' slika podeljeno na ukupno ' + total + ' listova.'
+    }
   }
 
   /** Pretvara px poziciju misa u mm unutar strane (za drag&drop) */
@@ -509,6 +666,8 @@ window.Editor = (function () {
     toLayout: toLayout,
     fromLayout: fromLayout,
     pointToPageMm: pointToPageMm,
+    planTiles: planTiles,
+    tileImages: tileImages,
     setSelectedPage: function (i) { state.selectedPage = i }
   }
 })()

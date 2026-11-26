@@ -770,7 +770,8 @@ function initEditor () {
     },
     onSelect: function (it) {
       var box = $('itemProps')
-      if (!it) { box.style.display = 'none'; return }
+      // deo postera se ne menja rucno, inace se delovi ne bi poklopili
+      if (!it || it.crop) { box.style.display = 'none'; return }
       box.style.display = 'block'
       $('ix').value = Math.round(it.xMm)
       $('iy').value = Math.round(it.yMm)
@@ -826,6 +827,33 @@ function initEditor () {
   $('selFit').onchange = function () { Editor.updateSelected({ fit: $('selFit').value }) }
   $('btnDelItem').onclick = function () { Editor.deleteSelected() }
   $('btnFitPage').onclick = function () { Editor.fitSelectedToPage() }
+
+  // deljenje na vise listova (poster)
+  var TILE_TARGETS = { A3: { w: 297, h: 420 }, A2: { w: 420, h: 594 }, A1: { w: 594, h: 841 }, A0: { w: 841, h: 1189 } }
+  function tileUi () {
+    var t = $('tileTarget').value
+    $('tileGrid').style.display = t === 'manual' ? 'grid' : 'none'
+    // fit iskljucen -> velicina slike iz editora odredjuje broj listova
+    $('tileCustom').style.display = t === 'custom' && $('tileFit').checked ? 'grid' : 'none'
+    $('tileAutoOrient').parentNode.style.display = t === 'manual' ? 'none' : ''
+  }
+  $('tileTarget').onchange = $('tileFit').onchange = tileUi
+  tileUi()
+  $('btnTile').onclick = function () {
+    var t = $('tileTarget').value
+    var manual = t === 'manual'
+    var r = Editor.tileImages({
+      cols: manual ? Math.max(1, Number($('tileCols').value) || 1) : 0,
+      rows: manual ? Math.max(1, Number($('tileRows').value) || 1) : 0,
+      target: t === 'custom' ? { w: Number($('tileW').value) || 0, h: Number($('tileH').value) || 0 } : (TILE_TARGETS[t] || null),
+      fit: $('tileFit').checked,
+      overlap: Number($('tileOverlap').value) || 0,
+      labels: $('tileLabels').checked,
+      autoOrient: $('tileAutoOrient').checked
+    })
+    if (r.orientation) $('selOrient').value = r.orientation
+    toast(r.message, r.ok ? 'ok' : 'warn', 5000)
+  }
 
   $('btnAddPage').onclick = function () { Editor.addPage() }
   $('btnAutoArrange').onclick = function () { Editor.autoArrange() }
@@ -1044,6 +1072,12 @@ async function start () {
   await initSettings()
   initUpdateBar()
   initEditor()
+
+  // slike otvorene preko "Otvori pomocu" / desnog klika. Registruje se PRE
+  // sporog trazenja stampaca, pa preuzimamo i one koje su stigle pri pokretanju.
+  PD.onFilesOpened(openFiles)
+  PD.takePendingFiles().then(function (r) { if (r && r.ok) openFiles(r.files) })
+
   await loadPrinters(true)
 
   // dugmad
@@ -1083,14 +1117,13 @@ async function start () {
 
   $('btnMagic').onclick = function () { goto('diag'); runDiagnostics() }
   $('btnQuickTest').onclick = function () { doTestPage() }
+}
 
-  // slike otvorene preko "Otvori pomocu" / desnog klika
-  PD.onFilesOpened(function (files) {
-    if (!files || !files.length) return
-    goto('editor')
-    Editor.addImages(files)
-    toast('Učitano slika: ' + files.length, 'ok')
-  })
+function openFiles (files) {
+  if (!files || !files.length) return
+  goto('editor')
+  Editor.addImages(files)
+  toast('Učitano slika: ' + files.length, 'ok')
 }
 
 start().catch(function (e) {

@@ -35,6 +35,8 @@ const OPEN_DEVTOOLS = process.argv.includes('--dev')
 let mainWindow = null
 /** slike prosledjene preko "Otvori pomocu" / drag-drop na ikonicu */
 let pendingFiles = []
+/** UI je registrovao prijem fajlova; pre toga se cuvaju u pendingFiles */
+let rendererReady = false
 
 const IMAGE_EXT = /\.(png|jpe?g|bmp|gif|webp|tiff?)$/i
 
@@ -51,10 +53,11 @@ if (!gotLock) {
     if (mainWindow) {
       if (mainWindow.isMinimized()) mainWindow.restore()
       mainWindow.focus()
-      if (files.length) mainWindow.webContents.send('files:opened', files)
-    } else {
-      pendingFiles = pendingFiles.concat(files)
     }
+    // UI moze jos da se ucitava (npr. vise slika iz Explorer-a odjednom) -> sacuvaj za kasnije
+    if (!files.length) return
+    if (mainWindow && rendererReady) mainWindow.webContents.send('files:opened', files)
+    else pendingFiles = pendingFiles.concat(files)
   })
 }
 
@@ -95,13 +98,11 @@ function createWindow () {
 
   mainWindow.once('ready-to-show', () => {
     mainWindow.show()
-    if (pendingFiles.length) {
-      mainWindow.webContents.send('files:opened', pendingFiles)
-      pendingFiles = []
-    }
   })
 
-  mainWindow.on('closed', () => { usbwatch.stop(); mainWindow = null })
+  // UI sam trazi fajlove kad je spreman (files:take-pending)
+  mainWindow.webContents.on('did-start-loading', () => { rendererReady = false })
+  mainWindow.on('closed', () => { usbwatch.stop(); mainWindow = null; rendererReady = false })
 
   // spoljasnji linkovi u sistemskom pregledacu, ne u aplikaciji
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
@@ -519,6 +520,13 @@ function registerIpc () {
     })
     if (r.canceled) return fail('Otkazano.')
     return ok({ files: r.filePaths })
+  })
+
+  ipcMain.handle('files:take-pending', async () => {
+    rendererReady = true
+    const files = pendingFiles
+    pendingFiles = []
+    return ok({ files })
   })
 
   ipcMain.handle('files:info', async (e, filePaths) => {

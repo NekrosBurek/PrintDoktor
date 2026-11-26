@@ -47,6 +47,7 @@ Posebno obrađeni: HP LaserJet P1005/P1006/P1007/P1008, HP 1018/1020/1022, HP M1
 - Format papira (A3–A6, Letter, Legal, foto 9×13 / 10×15 / 13×18, prilagođeni)
 - Više strana, više kopija, automatsko raspoređivanje
 - Izvoz u PDF
+- **Deljenje na više listova (poster)** — npr. A3/A2/A1/A0 ili kolone × redovi od A4 listova; fit to page uklj./isklj., preklop za lepljenje, oznake delova
 - Desni klik na sliku u Explorer-u → „Štampaj sa PrintDoktor"
 
 ### 📋 Istorija i predlozi

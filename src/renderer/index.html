@@ -229,6 +229,37 @@
           </div>
 
           <div class="grp">
+            <h3>Podeli na više listova</h3>
+            <div style="font-size:12px;color:var(--muted);margin-bottom:10px">Velika slika (npr. A3) od više manjih listova (npr. A4) koje posle spojiš. Deli se izabrana slika, a ako nijedna nije izabrana — sve slike. Listovi su papir izabran gore, margina je bela ivica koju odsečeš.</div>
+            <label class="field"><span>Koliko veliko</span>
+              <select id="tileTarget">
+                <option value="manual">Broj listova (kolone × redovi)</option>
+                <option value="A3">A3 (297 × 420 mm)</option>
+                <option value="A2">A2 (420 × 594 mm)</option>
+                <option value="A1">A1 (594 × 841 mm)</option>
+                <option value="A0">A0 (841 × 1189 mm)</option>
+                <option value="custom">Svoja veličina (mm)</option>
+              </select>
+            </label>
+            <div class="inline2" id="tileGrid">
+              <label class="field"><span>Kolone</span><input type="number" id="tileCols" value="2" min="1" max="20"></label>
+              <label class="field"><span>Redovi</span><input type="number" id="tileRows" value="1" min="1" max="20"></label>
+            </div>
+            <div class="inline2" id="tileCustom" style="display:none">
+              <label class="field"><span>Širina (mm)</span><input type="number" id="tileW" value="500" min="10" max="5000"></label>
+              <label class="field"><span>Visina (mm)</span><input type="number" id="tileH" value="700" min="10" max="5000"></label>
+            </div>
+            <label class="chk"><input type="checkbox" id="tileFit" checked> Razvuci na celu površinu (fit to page)</label>
+            <div style="font-size:12px;color:var(--muted);margin:-4px 0 10px 24px">Isključeno: slika ostaje u veličini koju ima u editoru (Širina/Visina gore), a listova ima koliko treba.</div>
+            <label class="field"><span>Preklop za lepljenje (mm)</span>
+              <input type="number" id="tileOverlap" value="0" min="0" max="50">
+            </label>
+            <label class="chk"><input type="checkbox" id="tileLabels" checked> Oznaka dela na margini (red / kolona)</label>
+            <label class="chk"><input type="checkbox" id="tileAutoOrient" checked> Sam izaberi uspravno/položeno (manje listova)</label>
+            <button class="btn primary" id="btnTile" style="width:100%;margin-top:8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="1.5"/><path d="M12 3v18M3 12h18"/></svg> Podeli</button>
+          </div>
+
+          <div class="grp">
             <h3>Strane</h3>
             <div class="row">
               <button class="btn sm grow" id="btnAddPage"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg> Nova strana</button>
