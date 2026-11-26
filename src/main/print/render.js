@@ -50,9 +50,13 @@ function fileUrl (p) {
  *  { paper, orientation, custom, marginMm, backgroundColor,
  *    pages: [ { items: [ {src, xMm, yMm, wMm, hMm, rotation, opacity, borderMm, borderColor, caption} ] } ] }
  */
-function buildHtml (layout) {
+function buildHtml (layout, opts = {}) {
   const size = paperSize(layout.paper, layout.orientation, layout.custom)
   const bg = layout.backgroundColor || '#ffffff'
+  // Stampaci (Chromium + drajver) polozenu stranu uvek smanje na ~70%. Zato za
+  // stampu saljemo USPRAVAN list, a sadrzaj sami okrenemo za 90° — na papiru isto, 1:1.
+  const rotate = !!opts.portraitOnly && size.w > size.h
+  const sheet = rotate ? { w: size.h, h: size.w } : size
 
   const pagesHtml = (layout.pages || []).map((page, pi) => {
     const items = (page.items || []).map(it => {
@@ -81,27 +85,41 @@ function buildHtml (layout) {
       }
 
       const fit = it.fit === 'contain' ? 'contain' : (it.fit === 'fill' ? 'fill' : 'cover')
-      // crop = deo velike slike (poster): slika veca od okvira, pomerena
       const c = it.crop
-      const imgStyle = 'object-fit:' + fit + (c
-        ? ';position:absolute;left:' + num(c.xMm) + 'mm;top:' + num(c.yMm) + 'mm;width:' + num(c.wMm) + 'mm;height:' + num(c.hMm) + 'mm'
-        : '')
+      if (c) {
+        // Deo velike slike (poster) se crta kao POZADINA okvira. Slika koja viri
+        // van okvira (cak i sakrivena) natera Chromium da pri stampi smanji celu
+        // stranu (~70%), pa se delovi ne poklope. Skrivena <img> je samo da se
+        // slika ucita pre stampe. Editor salje crop vec preracunat za "fill".
+        const u = esc(fileUrl(it.src))
+        return '<div class="it" style="' + style + ';background:url(&quot;' + u + '&quot;) no-repeat;' +
+          'background-size:' + num(c.wMm) + 'mm ' + num(c.hMm) + 'mm;' +
+          'background-position:' + num(c.xMm) + 'mm ' + num(c.yMm) + 'mm">' +
+          '<img src="' + u + '" style="display:none" alt="">' +
+          '</div>'
+      }
       return '<div class="it" style="' + style + '">' +
-        '<img src="' + esc(fileUrl(it.src)) + '" style="' + imgStyle + '">' +
+        '<img src="' + esc(fileUrl(it.src)) + '" style="object-fit:' + fit + '">' +
         (it.caption ? '<span class="cap">' + esc(it.caption) + '</span>' : '') +
         '</div>'
     }).join('\n')
 
-    return '<div class="page"' + (pi > 0 ? ' style="page-break-before:always"' : '') + '>' + items + '</div>'
+    const inner = rotate
+      ? '<div style="position:absolute;left:0;top:0;width:' + num(size.w) + 'mm;height:' + num(size.h) + 'mm;' +
+        'transform-origin:0 0;transform:translate(' + num(sheet.w) + 'mm,0) rotate(90deg)">' + items + '</div>'
+      : items
+    return '<div class="page"' + (pi > 0 ? ' style="page-break-before:always"' : '') + '>' + inner + '</div>'
   }).join('\n')
 
   return [
     '<!doctype html><html><head><meta charset="utf-8">',
     '<style>',
-    '@page { size: ' + num(size.w) + 'mm ' + num(size.h) + 'mm; margin: 0; }',
-    'html,body { margin:0; padding:0; background:' + bg + '; -webkit-print-color-adjust:exact; print-color-adjust:exact; }',
-    '.page { position:relative; width:' + num(size.w) + 'mm; height:' + num(size.h) + 'mm; overflow:hidden; background:' + bg + '; }',
-    '.it { position:absolute; overflow:hidden; box-sizing:border-box; }',
+    '@page { size: ' + num(sheet.w) + 'mm ' + num(sheet.h) + 'mm; margin: 0; }',
+    'html,body { margin:0; padding:0; overflow:hidden; width:' + num(sheet.w) + 'mm; background:' + bg + '; -webkit-print-color-adjust:exact; print-color-adjust:exact; }',
+    // visina malo manja od lista: bez toga zaokruzivanje drajvera prelije stranu
+    // na sledecu i svi delovi posle prvog se pomere
+    '.page { position:relative; width:' + num(sheet.w) + 'mm; height:' + num(sheet.h - 0.5) + 'mm; overflow:hidden; contain:strict; background:' + bg + '; break-inside:avoid; }',
+    '.it { position:absolute; overflow:hidden; clip-path:inset(0); box-sizing:border-box; }',
     '.it img { width:100%; height:100%; display:block; }',
     '.it .cap { position:absolute; left:0; right:0; bottom:0; font:9pt Arial,sans-serif; color:#fff; background:rgba(0,0,0,.45); padding:1mm 2mm; }',
     '.txt { white-space:pre-wrap; word-wrap:break-word; }',
@@ -125,7 +143,7 @@ const MM_TO_MICRON = 1000
 function printLayout (layout, options = {}) {
   return new Promise((resolve) => {
     const size = paperSize(layout.paper, layout.orientation, layout.custom)
-    const html = buildHtml(layout)
+    const html = buildHtml(layout, { portraitOnly: true })
 
     const tmp = path.join(os.tmpdir(), 'printdoktor-' + Date.now() + '.html')
     try { fs.writeFileSync(tmp, html, 'utf8') } catch (e) {
@@ -168,11 +186,12 @@ function printLayout (layout, options = {}) {
             printBackground: true,
             deviceName: options.printerName,
             copies: Math.max(1, Number(options.copies) || 1),
-            landscape: layout.orientation === 'landscape',
+            // uvek uspravno — polozeni sadrzaj je vec okrenut u buildHtml
+            landscape: false,
             margins: { marginType: 'none' },
             pageSize: {
-              width: Math.round(size.w * MM_TO_MICRON),
-              height: Math.round(size.h * MM_TO_MICRON)
+              width: Math.round(Math.min(size.w, size.h) * MM_TO_MICRON),
+              height: Math.round(Math.max(size.w, size.h) * MM_TO_MICRON)
             },
             color: options.color !== false,
             dpi: options.dpi ? { horizontal: options.dpi, vertical: options.dpi } : undefined
@@ -237,7 +256,7 @@ function exportPdf (layout, outPath) {
       setTimeout(() => {
         win.webContents.printToPDF({
           printBackground: true,
-          landscape: layout.orientation === 'landscape',
+          landscape: false, // size je vec okrenut (vidi printLayout)
           pageSize: { width: size.w / 25.4, height: size.h / 25.4 },
           margins: { top: 0, bottom: 0, left: 0, right: 0 }
         }).then(data => {

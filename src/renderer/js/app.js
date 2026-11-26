@@ -1063,7 +1063,8 @@ async function start () {
   var i = await PD.appInfo()
   S.info = i
   $('verLabel').textContent = 'v' + i.version
-  $('osLabel').textContent = i.osName + ' · ' + i.arch
+  // verzija i dole levo, da se uvek vidi koja je instalirana
+  $('osLabel').textContent = 'PrintDoktor v' + i.version + ' · ' + i.osName + ' · ' + i.arch
   $('aboutBody').innerHTML =
     '<b>PrintDoktor</b> v' + esc(i.version) + '<br>' +
     esc(i.osName) + ' (' + esc(i.arch) + ')<br>' +

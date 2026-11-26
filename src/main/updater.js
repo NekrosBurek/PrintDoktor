@@ -120,8 +120,7 @@ function init (opts = {}) {
 
   ipcMain.handle('update:install-now', async () => {
     if (autoUpdater && state.downloaded) {
-      closeSplash()
-      autoUpdater.quitAndInstall(true, true)
+      installNow()
       return { ok: true }
     }
     return { ok: false, message: 'Nova verzija još nije preuzeta.' }
@@ -213,14 +212,7 @@ function init (opts = {}) {
 
     // Korisnik je vec pristao kada je pokrenuo preuzimanje, pa
     // instaliramo posle kratke pauze da vidi "Spremno".
-    setTimeout(() => {
-      try {
-        closeSplash()
-        autoUpdater.quitAndInstall(true, true)
-      } catch (e) {
-        log.error('quitAndInstall greska:', e)
-      }
-    }, 1200)
+    setTimeout(installNow, 1200)
   })
 
   autoUpdater.on('error', (err) => {
@@ -259,12 +251,39 @@ async function check (opts = {}) {
   }
 }
 
-/** Provera pri startu (tiho) + periodicna provera na svaka 4 sata */
+/**
+ * Gasi aplikaciju ODMAH pa pokrece instalater. Bez ovoga prozori i
+ * "window-all-closed" usporavaju gasenje, instalater vidi da aplikacija
+ * jos radi i azuriranje padne.
+ */
+function installNow () {
+  try {
+    closeSplash()
+    app.removeAllListeners('window-all-closed')
+    BrowserWindow.getAllWindows().forEach(w => { try { w.destroy() } catch (e) {} })
+    autoUpdater.quitAndInstall(true, true)
+  } catch (e) {
+    log.error('quitAndInstall greska:', e)
+  }
+}
+
+/**
+ * Tiha provera: pri startu, na svaki sat i kad se prozor vrati u fokus
+ * (ako je proslo bar 30 min) — da korisnik ne mora da trazi rucno.
+ */
+let lastCheck = 0
 function startAutoChecks () {
   if (!autoUpdater) return
-  const run = () => { check({ silent: true }).catch(() => {}) }
-  setTimeout(run, 8000)
-  setInterval(run, 4 * 60 * 60 * 1000)
+  const run = () => {
+    if (state.downloading || state.downloaded) return
+    lastCheck = Date.now()
+    check({ silent: true }).catch(() => {})
+  }
+  setTimeout(run, 3000)
+  setInterval(run, 60 * 60 * 1000)
+  app.on('browser-window-focus', () => {
+    if (Date.now() - lastCheck > 30 * 60 * 1000) run()
+  })
 }
 
 module.exports = { init, check, startAutoChecks, getState: () => state }

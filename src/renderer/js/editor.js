@@ -605,6 +605,17 @@ window.Editor = (function () {
 
   function ratioOf (it) { return it.naturalRatio || (it.wMm / it.hMm) || 1 }
 
+  /** Pravougaonik slike unutar okvira stavke po njenom fit-u (u odnosu na okvir) */
+  function drawnRect (it) {
+    var r = it.naturalRatio
+    var fit = it.fit || 'cover'
+    if (!r || fit === 'fill') return { x: 0, y: 0, w: it.wMm, h: it.hMm }
+    var w = it.wMm
+    var h = w / r
+    if (fit === 'contain' ? h > it.hMm : h < it.hMm) { h = it.hMm; w = h * r }
+    return { x: (it.wMm - w) / 2, y: (it.hMm - h) / 2, w: w, h: h }
+  }
+
   /** n delova -> kolone × redovi (i orijentacija) gde je deo najslicniji obliku lista */
   function bestGrid (n, ratio, anyOrient) {
     var p = paperMm()
@@ -735,12 +746,18 @@ window.Editor = (function () {
       var pl = plans[si]
       var name = String(it.src || '').split(/[\\/]/).pop()
       var group = state.nextId++
+      // gde se slika stvarno iscrtava u svom okviru (cover/contain) -> delovi
+      // uvek "fill", jer stampa crta deo kao pozadinu (bez object-fit)
+      var d = opts.fit ? null : drawnRect(it)
       pl.tiles.forEach(function (t, ti) {
+        var crop = d
+          ? { xMm: round1(t.crop.xMm + d.x), yMm: round1(t.crop.yMm + d.y), wMm: round1(d.w), hMm: round1(d.h) }
+          : t.crop
         var items = [{
           id: state.nextId++, type: 'image', src: it.src, naturalRatio: it.naturalRatio,
           xMm: t.xMm, yMm: t.yMm, wMm: t.wMm, hMm: t.hMm, rotation: 0,
-          fit: opts.fit ? 'fill' : (it.fit || 'cover'),
-          crop: t.crop,
+          fit: 'fill',
+          crop: crop,
           // za pregled delova (koji je deo i gde ide)
           tile: { g: group, n: ti + 1, total: pl.tiles.length, row: t.row, col: t.col, cols: pl.cols, rows: pl.rows, name: name }
         }]
