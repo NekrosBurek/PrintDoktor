@@ -233,13 +233,17 @@
             <div style="font-size:12px;color:var(--muted);margin-bottom:10px">Velika slika (npr. A3) od više manjih listova (npr. A4) koje posle spojiš. Deli se izabrana slika, a ako nijedna nije izabrana — sve slike. Listovi su papir izabran gore, margina je bela ivica koju odsečeš.</div>
             <label class="field"><span>Koliko veliko</span>
               <select id="tileTarget">
-                <option value="manual">Broj listova (kolone × redovi)</option>
+                <option value="parts">Broj delova</option>
+                <option value="manual">Kolone × redovi (ručno)</option>
                 <option value="A3">A3 (297 × 420 mm)</option>
                 <option value="A2">A2 (420 × 594 mm)</option>
                 <option value="A1">A1 (594 × 841 mm)</option>
                 <option value="A0">A0 (841 × 1189 mm)</option>
                 <option value="custom">Svoja veličina (mm)</option>
               </select>
+            </label>
+            <label class="field" id="tileParts"><span>Na koliko delova</span>
+              <input type="number" id="tilePartsN" value="4" min="1" max="100">
             </label>
             <div class="inline2" id="tileGrid">
               <label class="field"><span>Kolone</span><input type="number" id="tileCols" value="2" min="1" max="20"></label>
@@ -250,7 +254,7 @@
               <label class="field"><span>Visina (mm)</span><input type="number" id="tileH" value="700" min="10" max="5000"></label>
             </div>
             <label class="chk"><input type="checkbox" id="tileFit" checked> Razvuci na celu površinu (fit to page)</label>
-            <div style="font-size:12px;color:var(--muted);margin:-4px 0 10px 24px">Isključeno: slika ostaje tačno u veličini koju ima u editoru (Širina/Visina). Uz „Broj listova" seče se na jednake delove (npr. 2 × 2 = 4 dela), bez smanjivanja.</div>
+            <div style="font-size:12px;color:var(--muted);margin:-4px 0 10px 24px">Isključeno: slika ostaje tačno u veličini koju ima u editoru (Širina/Visina). Uz „Broj delova" seče se na jednake delove (npr. 4 = 2 × 2), bez smanjivanja.</div>
             <label class="field"><span>Preklop za lepljenje (mm)</span>
               <input type="number" id="tileOverlap" value="0" min="0" max="50">
             </label>

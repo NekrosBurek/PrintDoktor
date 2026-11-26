@@ -833,6 +833,7 @@ function initEditor () {
   function tileUi () {
     var t = $('tileTarget').value
     $('tileGrid').style.display = t === 'manual' ? 'grid' : 'none'
+    $('tileParts').style.display = t === 'parts' ? '' : 'none'
     // fit iskljucen -> velicina slike iz editora odredjuje broj listova
     $('tileCustom').style.display = t === 'custom' && $('tileFit').checked ? 'grid' : 'none'
     $('tileAutoOrient').parentNode.style.display = t === 'manual' ? 'none' : ''
@@ -843,6 +844,7 @@ function initEditor () {
     var t = $('tileTarget').value
     var manual = t === 'manual'
     var r = Editor.tileImages({
+      parts: t === 'parts' ? Math.max(1, Math.min(100, Math.round(Number($('tilePartsN').value) || 1))) : 0,
       cols: manual ? Math.max(1, Number($('tileCols').value) || 1) : 0,
       rows: manual ? Math.max(1, Number($('tileRows').value) || 1) : 0,
       target: t === 'custom' ? { w: Number($('tileW').value) || 0, h: Number($('tileH').value) || 0 } : (TILE_TARGETS[t] || null),

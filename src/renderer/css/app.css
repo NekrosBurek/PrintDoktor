@@ -523,3 +523,24 @@ pre.log {
   font-family: Consolas, 'Courier New', monospace;
 }
 .hidden { display: none !important; }
+
+/* Pregled delova postera (iznad strana) */
+.tile-overview {
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-l);
+  padding: 16px 18px; margin-bottom: 26px; width: max-content; max-width: 100%; overflow-x: auto; box-sizing: border-box;
+}
+.tile-title { font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+.tile-title:not(:first-child) { margin-top: 16px; }
+.tile-grid { display: grid; gap: 10px; justify-content: start; }
+.tile-cell { cursor: pointer; }
+.tile-win {
+  position: relative; overflow: hidden; background: #fff;
+  box-shadow: 0 1px 3px rgba(28,26,23,.15);
+}
+.tile-cell:hover .tile-win { outline: 2px solid var(--accent); }
+.tile-win img { position: absolute; display: block; pointer-events: none; }
+.tile-lab { font-size: 11px; color: var(--muted); margin-top: 4px; text-align: center; }
+
+/* Electron 22 (Chromium 108) ne podrzava "safe center" u flex-u, pa je siroki
+   papir bio odsecen levo. Auto margine centriraju, a kad nema mesta padaju na 0. */
+#pagesHost { margin-left: auto; margin-right: auto; }

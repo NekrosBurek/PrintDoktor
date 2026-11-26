@@ -103,6 +103,71 @@ window.Editor = (function () {
 
       host.appendChild(el)
     })
+    renderTileOverview()
+  }
+
+  /** Pregled svih delova postera, poredjanih kako se spajaju; klik vodi na stranu */
+  function renderTileOverview () {
+    var groups = {}
+    var order = []
+    state.pages.forEach(function (p, pi) {
+      p.items.forEach(function (it) {
+        if (!it.tile || !it.crop) return
+        if (!groups[it.tile.g]) { groups[it.tile.g] = []; order.push(it.tile.g) }
+        groups[it.tile.g].push({ it: it, pi: pi })
+      })
+    })
+    if (!order.length) return
+
+    var ov = document.createElement('div')
+    ov.className = 'tile-overview'
+    order.forEach(function (g) {
+      var list = groups[g]
+      var t0 = list[0].it.tile
+      var c0 = list[0].it.crop
+      var s = Math.min(380 / c0.wMm, 320 / c0.hMm) // px po mm u pregledu
+
+      var title = document.createElement('div')
+      title.className = 'tile-title'
+      title.textContent = t0.name + ' — ' + t0.total + ' delova (' + t0.cols + ' × ' + t0.rows + ')'
+      ov.appendChild(title)
+
+      var grid = document.createElement('div')
+      grid.className = 'tile-grid'
+      grid.style.gridTemplateColumns = 'repeat(' + t0.cols + ', max-content)'
+      list.sort(function (a, b) { return a.it.tile.n - b.it.tile.n })
+      list.forEach(function (x) {
+        var it = x.it
+        var cell = document.createElement('div')
+        cell.className = 'tile-cell'
+        cell.title = 'Deo ' + it.tile.n + ' — klikni da vidiš stranu'
+        var win = document.createElement('div')
+        win.className = 'tile-win'
+        win.style.width = it.wMm * s + 'px'
+        win.style.height = it.hMm * s + 'px'
+        var img = document.createElement('img')
+        img.src = toUrl(it.src)
+        img.draggable = false
+        img.style.objectFit = it.fit || 'cover'
+        img.style.left = it.crop.xMm * s + 'px'
+        img.style.top = it.crop.yMm * s + 'px'
+        img.style.width = it.crop.wMm * s + 'px'
+        img.style.height = it.crop.hMm * s + 'px'
+        win.appendChild(img)
+        var lab = document.createElement('div')
+        lab.className = 'tile-lab'
+        lab.textContent = 'Deo ' + it.tile.n + ' · str. ' + (x.pi + 1)
+        cell.appendChild(win)
+        cell.appendChild(lab)
+        cell.onclick = function () {
+          var paper = host.querySelector('.paper[data-page="' + x.pi + '"]')
+          if (paper) paper.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        }
+        grid.appendChild(cell)
+      })
+      ov.appendChild(grid)
+    })
+    host.insertBefore(ov, host.firstChild)
   }
 
   function buildItem (it, pageIndex) {
@@ -447,6 +512,7 @@ window.Editor = (function () {
               rotation: it.rotation || 0,
               fit: it.fit || 'cover',
               crop: it.crop,
+              tile: it.tile,
               fontSizePt: it.fontSizePt,
               color: it.color,
               fontFamily: it.fontFamily
@@ -537,6 +603,29 @@ window.Editor = (function () {
     return { cols: o.cols, rows: o.rows, tiles: tiles }
   }
 
+  function ratioOf (it) { return it.naturalRatio || (it.wMm / it.hMm) || 1 }
+
+  /** n delova -> kolone × redovi (i orijentacija) gde je deo najslicniji obliku lista */
+  function bestGrid (n, ratio, anyOrient) {
+    var p = paperMm()
+    var m = state.marginMm
+    var orients = anyOrient ? ['portrait', 'landscape'] : [state.orientation]
+    var best = null
+    for (var c = 1; c <= n; c++) {
+      if (n % c) continue
+      var r = n / c
+      var partRatio = ratio * r / c
+      orients.forEach(function (o) {
+        var same = (o === state.orientation)
+        var aw = (same ? p.w : p.h) - m * 2
+        var ah = (same ? p.h : p.w) - m * 2
+        var score = Math.abs(Math.log(partRatio / (aw / ah)))
+        if (!best || score < best.score - 1e-9) best = { cols: c, rows: r, orientation: o, score: score }
+      })
+    }
+    return best
+  }
+
   /** Najveca velicina proporcije ratio (w/h) koja staje u box */
   function containSize (ratio, box) {
     var w = box.w
@@ -563,7 +652,15 @@ window.Editor = (function () {
 
     var m = state.marginMm
     var overlap = Math.max(0, Number(opts.overlap) || 0)
-    var auto = !opts.cols || !opts.rows
+    var auto = !opts.parts && (!opts.cols || !opts.rows)
+
+    // "broj delova": raspored (kolone × redovi) i orientaciju biramo tako da
+    // oblik jednog dela sto bolje odgovara listu -> deo je sto veci
+    if (opts.parts) {
+      var g = bestGrid(opts.parts, ratioOf(sources[0]), opts.autoOrient)
+      opts = Object.assign({}, opts, { cols: g.cols, rows: g.rows })
+      state.orientation = g.orientation
+    }
 
     function sizeFor (it, paper) {
       var ratio = it.naturalRatio || (it.wMm / it.hMm) || 1
@@ -637,12 +734,15 @@ window.Editor = (function () {
     sources.forEach(function (it, si) {
       var pl = plans[si]
       var name = String(it.src || '').split(/[\\/]/).pop()
+      var group = state.nextId++
       pl.tiles.forEach(function (t, ti) {
         var items = [{
           id: state.nextId++, type: 'image', src: it.src, naturalRatio: it.naturalRatio,
           xMm: t.xMm, yMm: t.yMm, wMm: t.wMm, hMm: t.hMm, rotation: 0,
           fit: opts.fit ? 'fill' : (it.fit || 'cover'),
-          crop: t.crop
+          crop: t.crop,
+          // za pregled delova (koji je deo i gde ide)
+          tile: { g: group, n: ti + 1, total: pl.tiles.length, row: t.row, col: t.col, cols: pl.cols, rows: pl.rows, name: name }
         }]
         if (opts.labels && m >= 5) {
           items.push({
