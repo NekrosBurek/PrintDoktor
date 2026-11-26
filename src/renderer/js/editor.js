@@ -170,6 +170,8 @@ window.Editor = (function () {
     render()
     onSelect(it)
     if (it.crop) return // delovi postera stoje fiksno, inace se ne bi poklopili
+    // render() je napravio nove elemente — pomeramo novi, ne stari (odvojeni) element
+    el = host.querySelector('.item[data-id="' + it.id + '"]') || el
 
     var dir = e.target && e.target.dataset ? e.target.dataset.dir : null
     var startX = e.clientX
