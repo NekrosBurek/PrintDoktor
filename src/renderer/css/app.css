@@ -451,7 +451,8 @@ table.tbl tr:hover td { background: var(--panel2); }
 /* ------------------------------ Toasts ------------------------------- */
 
 #toasts {
-  position: fixed; right: 26px; bottom: 26px; z-index: 900;
+  /* gore u sredini — dole desno je prekrivalo dugme Stampaj */
+  position: fixed; left: 50%; top: 18px; transform: translateX(-50%); z-index: 900;
   display: flex; flex-direction: column; gap: 10px; max-width: 400px;
 }
 .toast {
@@ -554,21 +555,54 @@ pre.log {
 .tile-cell.skip .tile-win { opacity: .3; }
 .tile-lab input, .paper .ppick input { margin: 0; vertical-align: -2px; }
 .tile-title .btn.sm { padding: 2px 9px; font-size: 12px; margin-left: 4px; }
+.tile-title { display: flex; align-items: center; flex-wrap: wrap; gap: 2px; }
+.tile-title .tt { margin-right: auto; padding-right: 10px; }
 
 .hint { font-size: 12px; color: var(--muted); margin: -4px 0 10px; line-height: 1.45; }
-.align-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
-.align-row .btn.sm { padding: 5px 4px; font-size: 12px; justify-content: center; }
+/* ---- editor: traka sa alatima iznad papira + bocni panel sa karticama ---- */
+#view-editor.active { display: flex; flex-direction: column; height: 100%; }
+#editorWrap { flex: 1; min-height: 0; height: auto; }
+#canvasCol { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+#canvasArea { flex: 1; min-height: 0; }
+#canvasBar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.tb {
+  display: flex; align-items: center; gap: 3px; padding: 3px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+}
+.tb .btn.sm { padding: 6px 11px; }
+.tb .btn.ico { padding: 0; width: 32px; height: 32px; justify-content: center; border-color: transparent; background: transparent; }
+.tb .btn.ico:hover:not(:disabled) { background: var(--panel2); border-color: var(--line); }
+.tb .btn.ico.danger { color: var(--err); }
+/* zum lebdi u donjem desnom uglu papira, ne zauzima red u traci */
+#canvasCol { position: relative; }
+.tb-right { position: absolute; right: 18px; bottom: 16px; z-index: 3; box-shadow: var(--shadow); }
+.tb-sep { width: 1px; height: 20px; background: var(--line); margin: 0 3px; }
+.tb-zoom { min-width: 46px; text-align: center; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+#selTools.off { opacity: .35; pointer-events: none; }
 
-/* dugme za stampu uvek vidljivo na dnu bocne trake */
-#sidebar { display: flex; flex-direction: column; }
-#sidebar .grp { flex: 0 0 auto; }
-#sidebar .grp.printbar {
-  position: sticky; bottom: -22px; z-index: 2;
-  margin: auto -22px -22px; padding: 14px 22px 18px;
-  background: var(--panel); border-top: 1px solid var(--line); border-bottom: 0;
-  box-shadow: 0 -10px 18px -12px rgba(28,26,23,.25);
+#sidebar { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.tabs { display: flex; border-bottom: 1px solid var(--line); flex: 0 0 auto; }
+.tab {
+  flex: 1; padding: 12px 6px 11px; background: none; border: 0; border-bottom: 2px solid transparent;
+  font: inherit; font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer;
+}
+.tab:hover { color: var(--text); }
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+.tabpane { display: none; flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 18px 20px; }
+.tabpane.active { display: block; }
+#sidebar .grp:last-child { border-bottom: 0; margin-bottom: 0; padding-bottom: 0; }
+.inline4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 6px; }
+.inline4 input { padding: 7px 6px; }
+.inline4 label.field span { font-size: 12px; }
+.btn-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.btn-pair .btn { justify-content: center; min-width: 0; }
+.btn-pair.main { grid-template-columns: 1fr auto; margin-top: 0; }
+.printbar {
+  flex: 0 0 auto; padding: 12px 20px 16px; border-top: 1px solid var(--line);
+  background: var(--panel); box-shadow: 0 -10px 18px -14px rgba(28,26,23,.25);
 }
 .printbar .hint { margin: 0 0 8px; text-align: center; }
+.printbar .hint:empty { display: none; }
 
 /* izbor pri otvaranju slike */
 #askBox {
@@ -583,13 +617,22 @@ pre.log {
 #askBox h3 { margin: 0 0 6px; font-size: 18px; }
 #askBox p { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
 
-/* manji ekrani: manje praznog prostora, editor zauzima visinu prozora */
+/* uzi prozor: meni levo samo sa ikonama, vise mesta za papir */
+@media (max-width: 1180px) {
+  nav { width: 64px; flex-basis: 64px; padding: 20px 8px 16px; }
+  nav .brand h1, nav .brand .ver { display: none; }
+  nav .brand { padding: 0 0 12px; }
+  .navbtn { font-size: 0; justify-content: center; padding: 11px 0; position: relative; }
+  .navbtn .badge { position: absolute; top: 2px; right: 4px; padding: 0 5px; min-width: 0; }
+  nav .footnote { padding: 10px 0 0; text-align: center; font-size: 10.5px; }
+  nav .footnote .fpd, nav .footnote .fos { display: none; }
+}
+
+/* manji ekrani: manje praznog prostora */
 @media (max-height: 860px), (max-width: 1280px) {
-  main { padding: 22px 26px 24px; }
-  #view-editor p.lede { display: none; }
-  #view-editor h2.title { font-size: 24px; margin-bottom: 12px; }
-  #editorWrap { height: calc(100vh - 92px); gap: 16px; }
-  #sidebar { width: 270px; flex-basis: 270px; padding: 18px; }
-  #sidebar .grp { margin-bottom: 16px; padding-bottom: 14px; }
-  #sidebar .grp.printbar { bottom: -18px; margin: auto -18px -18px; padding: 12px 18px 14px; }
+  main { padding: 18px 22px 20px; }
+  #view-editor h2.title { display: none; }
+  #editorWrap { gap: 14px; }
+  #sidebar { width: 270px; flex-basis: 270px; }
+  #canvasArea { padding: 26px 20px 20px; }
 }

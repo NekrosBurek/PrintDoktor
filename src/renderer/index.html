@@ -158,162 +158,165 @@
 
     <!-- ============================== EDITOR ============================ -->
     <section class="view wide" id="view-editor">
-      <h2 class="title">Štampanje slika</h2>
-      <p class="lede">Prevuci slike sa radne površine direktno na papir ispod, pomeraj ih mišem i podesi veličinu. Ono što vidiš — to se štampa.</p>
-
       <div id="editorWrap">
-        <div id="canvasArea">
-          <div id="pagesHost"></div>
-          <div class="empty" id="editorEmpty">
-            <div style="color:var(--dim);margin-bottom:14px"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2"/><circle cx="8.5" cy="10" r="1.8"/><path d="m4 17 5-4.5 4 3.5 3-2.5 4 4"/></svg></div>
-            <div style="font-size:15px;margin-bottom:6px">Prevuci slike ovde</div>
-            <div>ili klikni na „Dodaj slike" desno</div>
+        <div id="canvasCol">
+          <div id="canvasBar">
+            <div class="tb">
+              <button class="btn sm primary" id="btnAddImages"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg> Dodaj slike</button>
+              <button class="btn sm ico" id="btnAutoArrange" title="Poređaj slike po stranama"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></button>
+              <button class="btn sm ico" id="btnAddPage" title="Nova prazna strana"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/></svg></button>
+              <button class="btn sm ico" id="btnClearAll" title="Obriši sve"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 7V5h4v2M6 7l1 13h10l1-13"/></svg></button>
+            </div>
+            <div class="tb" id="selTools">
+              <button class="btn sm ico" data-align="left" title="Uz levu marginu"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3v18"/><rect x="7" y="8" width="11" height="8" rx="1"/></svg></button>
+              <button class="btn sm ico" data-align="hcenter" title="Centriraj vodoravno"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><rect x="5" y="8" width="14" height="8" rx="1"/></svg></button>
+              <button class="btn sm ico" data-align="right" title="Uz desnu marginu"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 3v18"/><rect x="6" y="8" width="11" height="8" rx="1"/></svg></button>
+              <button class="btn sm ico" data-align="top" title="Uz gornju marginu"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18"/><rect x="8" y="7" width="8" height="11" rx="1"/></svg></button>
+              <button class="btn sm ico" data-align="vcenter" title="Centriraj uspravno"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18"/><rect x="8" y="5" width="8" height="14" rx="1"/></svg></button>
+              <button class="btn sm ico" data-align="bottom" title="Uz donju marginu"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><rect x="8" y="6" width="8" height="11" rx="1"/></svg></button>
+              <span class="tb-sep"></span>
+              <button class="btn sm ico" id="btnFitPage" title="Na celu stranu"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3H3v6M15 21h6v-6M3 3l7 7M21 21l-7-7"/></svg></button>
+              <button class="btn sm ico" id="btnDup" title="Dupliraj (Ctrl+D)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="1.5"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/></svg></button>
+              <button class="btn sm ico danger" id="btnDelItem" title="Obriši izabrano (Delete)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+            </div>
+            <div class="tb tb-right">
+              <button class="btn sm ico" id="btnZoomOut" title="Umanji"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></button>
+              <span id="zoomVal" class="tb-zoom">100%</span>
+              <button class="btn sm ico" id="btnZoomIn" title="Uvećaj"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button>
+              <button class="btn sm ico" id="btnZoomFit" title="Uklopi stranu u prozor"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+            </div>
+          </div>
+          <div id="canvasArea">
+            <div id="pagesHost"></div>
+            <div class="empty" id="editorEmpty">
+              <div style="color:var(--dim);margin-bottom:14px"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2"/><circle cx="8.5" cy="10" r="1.8"/><path d="m4 17 5-4.5 4 3.5 3-2.5 4 4"/></svg></div>
+              <div style="font-size:15px;margin-bottom:6px">Prevuci slike ovde</div>
+              <div>ili klikni „Dodaj slike" gore levo</div>
+            </div>
           </div>
         </div>
 
         <div id="sidebar">
-          <div class="grp">
-            <h3>Slike</h3>
-            <button class="btn primary" id="btnAddImages" style="width:100%"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg> Dodaj slike</button>
-            <div class="row" style="margin-top:8px">
-              <button class="btn sm grow" id="btnAutoArrange"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg> Poređaj</button>
-              <button class="btn sm grow" id="btnClearAll"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 7V5h4v2M6 7l1 13h10l1-13"/></svg> Obriši sve</button>
-            </div>
+          <div class="tabs" id="sideTabs">
+            <button class="tab active" data-tab="layout">Raspored</button>
+            <button class="tab" data-tab="poster">Poster</button>
+            <button class="tab" data-tab="print">Štampa</button>
           </div>
 
-          <div class="grp">
-            <h3>Papir</h3>
-            <label class="field"><span>Format</span>
-              <select id="selPaper"></select>
-            </label>
-            <div class="inline2" id="customSize" style="display:none">
-              <label class="field"><span>Širina (mm)</span><input type="number" id="cw" value="210" min="10" max="1000"></label>
-              <label class="field"><span>Visina (mm)</span><input type="number" id="ch" value="297" min="10" max="1000"></label>
+          <div class="tabpane active" id="tab-layout">
+            <div class="grp">
+              <h3>Papir</h3>
+              <label class="field"><span>Format</span><select id="selPaper"></select></label>
+              <label class="field"><span>Orijentacija</span>
+                <select id="selOrient">
+                  <option value="portrait">Uspravno</option>
+                  <option value="landscape">Položeno</option>
+                </select>
+              </label>
+              <div class="inline2" id="customSize" style="display:none">
+                <label class="field"><span>Širina (mm)</span><input type="number" id="cw" value="210" min="10" max="1000"></label>
+                <label class="field"><span>Visina (mm)</span><input type="number" id="ch" value="297" min="10" max="1000"></label>
+              </div>
+              <label class="field"><span>Margina: <b id="marginVal">10</b> mm</span>
+                <input type="range" id="rngMargin" min="0" max="30" value="10">
+              </label>
+              <div class="hint">Štampači ne štampaju ~3–5 mm uz samu ivicu, pa se na 0 mm taj rub odseče.</div>
             </div>
-            <label class="field"><span>Orijentacija</span>
-              <select id="selOrient">
-                <option value="portrait">Uspravno</option>
-                <option value="landscape">Položeno</option>
-              </select>
-            </label>
-            <label class="field"><span>Margina: <b id="marginVal">10</b> mm</span>
-              <input type="range" id="rngMargin" min="0" max="30" value="10">
-            </label>
-            <div class="hint">Većina štampača fizički ne štampa oko 3–5 mm uz samu ivicu papira, pa se na 0 mm taj rub slike odseče.</div>
+
+            <div class="grp" id="itemProps" style="display:none">
+              <h3>Izabrana slika</h3>
+              <div class="inline4">
+                <label class="field"><span>X</span><input type="number" id="ix" step="1"></label>
+                <label class="field"><span>Y</span><input type="number" id="iy" step="1"></label>
+                <label class="field" title="Širina (mm)"><span>Šir.</span><input type="number" id="iw" step="1"></label>
+                <label class="field" title="Visina (mm)"><span>Vis.</span><input type="number" id="ih" step="1"></label>
+              </div>
+              <label class="chk"><input type="checkbox" id="keepRatio" checked> Zadrži proporcije</label>
+              <label class="field"><span>Rotacija: <b id="rotVal">0</b>°</span>
+                <input type="range" id="rngRot" min="-180" max="180" value="0">
+              </label>
+              <label class="field"><span>Popunjavanje okvira</span>
+                <select id="selFit">
+                  <option value="cover">Popuni (seče višak)</option>
+                  <option value="contain">Uklopi celu sliku</option>
+                  <option value="fill">Rastegni</option>
+                </select>
+              </label>
+              <div class="hint">Mere su u mm. Strelice pomeraju 1 mm (Shift 10 mm); pri vučenju slika se lepi za marginu i centar — Alt isključuje.</div>
+            </div>
+            <div class="hint" id="noSelHint">Klikni na sliku da je izabereš — alati za poravnanje su iznad papira.</div>
           </div>
 
-          <div class="grp" id="itemProps" style="display:none">
-            <h3>Izabrana slika</h3>
-            <div class="inline2">
-              <label class="field"><span>X (mm)</span><input type="number" id="ix" step="1"></label>
-              <label class="field"><span>Y (mm)</span><input type="number" id="iy" step="1"></label>
-            </div>
-            <div class="inline2">
-              <label class="field"><span>Širina (mm)</span><input type="number" id="iw" step="1"></label>
-              <label class="field"><span>Visina (mm)</span><input type="number" id="ih" step="1"></label>
-            </div>
-            <label class="chk"><input type="checkbox" id="keepRatio" checked> Zadrži proporcije</label>
-            <div class="field"><span>Poravnaj (unutar margine)</span>
-              <div class="align-row">
-                <button class="btn sm" data-align="left" title="Uz levu marginu">Levo</button>
-                <button class="btn sm" data-align="hcenter" title="Centar vodoravno">Centar</button>
-                <button class="btn sm" data-align="right" title="Uz desnu marginu">Desno</button>
-                <button class="btn sm" data-align="top" title="Uz gornju marginu">Gore</button>
-                <button class="btn sm" data-align="vcenter" title="Centar uspravno">Sredina</button>
-                <button class="btn sm" data-align="bottom" title="Uz donju marginu">Dole</button>
+          <div class="tabpane" id="tab-poster">
+            <div class="grp">
+              <h3>Podeli na više listova</h3>
+              <div class="hint">Velika slika od više listova koje posle spojiš. Deli se izabrana slika, a ako nijedna nije izabrana — sve.</div>
+              <label class="field"><span>Koliko veliko</span>
+                <select id="tileTarget">
+                  <option value="parts">Broj delova</option>
+                  <option value="manual">Kolone × redovi (ručno)</option>
+                  <option value="A3">A3 (297 × 420 mm)</option>
+                  <option value="A2">A2 (420 × 594 mm)</option>
+                  <option value="A1">A1 (594 × 841 mm)</option>
+                  <option value="A0">A0 (841 × 1189 mm)</option>
+                  <option value="custom">Svoja veličina (mm)</option>
+                </select>
+              </label>
+              <label class="field" id="tileParts"><span>Na koliko delova</span>
+                <input type="number" id="tilePartsN" value="4" min="1" max="100">
+              </label>
+              <div class="inline2" id="tileGrid">
+                <label class="field"><span>Kolone</span><input type="number" id="tileCols" value="2" min="1" max="20"></label>
+                <label class="field"><span>Redovi</span><input type="number" id="tileRows" value="1" min="1" max="20"></label>
+              </div>
+              <div class="inline2" id="tileCustom" style="display:none">
+                <label class="field"><span>Širina (mm)</span><input type="number" id="tileW" value="500" min="10" max="5000"></label>
+                <label class="field"><span>Visina (mm)</span><input type="number" id="tileH" value="700" min="10" max="5000"></label>
+              </div>
+              <label class="field"><span>Preklop za lepljenje (mm)</span>
+                <input type="number" id="tileOverlap" value="0" min="0" max="50">
+              </label>
+              <label class="chk" title="Isključeno: slika ostaje tačno u veličini iz editora i seče se na jednake delove, bez smanjivanja"><input type="checkbox" id="tileFit" checked> Razvuci na celu površinu</label>
+              <label class="chk"><input type="checkbox" id="tileLabels" checked> Tekst sa oznakom dela na dnu lista</label>
+              <label class="chk"><input type="checkbox" id="tileAutoOrient" checked> Sam izaberi uspravno/položeno</label>
+              <button class="btn primary" id="btnTile" style="width:100%;margin-top:6px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="1.5"/><path d="M12 3v18M3 12h18"/></svg> Podeli</button>
+              <div class="btn-pair" id="tileAfter" style="display:none">
+                <button class="btn sm" id="btnUntile" title="Poništi deljenje da bi podelio drugačije">Vrati celu sliku</button>
+                <button class="btn sm" id="btnTileExport" title="Svaki štiklirani deo kao zasebna slika, u punoj rezoluciji">Izvezi u folder</button>
               </div>
             </div>
-            <div class="hint">Strelice pomeraju 1 mm (Shift = 10 mm). Pri pomeranju mišem slika se lepi za marginu i centar — drži Alt da se ne lepi.</div>
-            <label class="field"><span>Rotacija: <b id="rotVal">0</b>°</span>
-              <input type="range" id="rngRot" min="-180" max="180" value="0">
-            </label>
-            <label class="field"><span>Popunjavanje okvira</span>
-              <select id="selFit">
-                <option value="cover">Popuni (seče višak)</option>
-                <option value="contain">Uklopi celu sliku</option>
-                <option value="fill">Rastegni</option>
-              </select>
-            </label>
-            <div class="row" style="margin-top:6px">
-              <button class="btn sm grow" id="btnFitPage"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3H3v6M15 21h6v-6M3 3l7 7M21 21l-7-7"/></svg> Na celu stranu</button>
-              <button class="btn sm grow" id="btnDup" title="Ctrl+D">Dupliraj</button>
-              <button class="btn sm grow danger" id="btnDelItem"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 7V5h4v2M6 7l1 13h10l1-13"/></svg> Obriši</button>
-            </div>
           </div>
 
-          <div class="grp">
-            <h3>Podeli na više listova</h3>
-            <div style="font-size:12px;color:var(--muted);margin-bottom:10px">Velika slika (npr. A3) od više manjih listova (npr. A4) koje posle spojiš. Deli se izabrana slika, a ako nijedna nije izabrana — sve slike. Listovi su papir izabran gore, margina je bela ivica koju odsečeš.</div>
-            <label class="field"><span>Koliko veliko</span>
-              <select id="tileTarget">
-                <option value="parts">Broj delova</option>
-                <option value="manual">Kolone × redovi (ručno)</option>
-                <option value="A3">A3 (297 × 420 mm)</option>
-                <option value="A2">A2 (420 × 594 mm)</option>
-                <option value="A1">A1 (594 × 841 mm)</option>
-                <option value="A0">A0 (841 × 1189 mm)</option>
-                <option value="custom">Svoja veličina (mm)</option>
-              </select>
-            </label>
-            <label class="field" id="tileParts"><span>Na koliko delova</span>
-              <input type="number" id="tilePartsN" value="4" min="1" max="100">
-            </label>
-            <div class="inline2" id="tileGrid">
-              <label class="field"><span>Kolone</span><input type="number" id="tileCols" value="2" min="1" max="20"></label>
-              <label class="field"><span>Redovi</span><input type="number" id="tileRows" value="1" min="1" max="20"></label>
-            </div>
-            <div class="inline2" id="tileCustom" style="display:none">
-              <label class="field"><span>Širina (mm)</span><input type="number" id="tileW" value="500" min="10" max="5000"></label>
-              <label class="field"><span>Visina (mm)</span><input type="number" id="tileH" value="700" min="10" max="5000"></label>
-            </div>
-            <label class="chk"><input type="checkbox" id="tileFit" checked> Razvuci na celu površinu (fit to page)</label>
-            <div style="font-size:12px;color:var(--muted);margin:-4px 0 10px 24px">Isključeno: slika ostaje tačno u veličini koju ima u editoru (Širina/Visina). Uz „Broj delova" seče se na jednake delove (npr. 4 = 2 × 2), bez smanjivanja.</div>
-            <label class="field"><span>Preklop za lepljenje (mm)</span>
-              <input type="number" id="tileOverlap" value="0" min="0" max="50">
-            </label>
-            <label class="chk"><input type="checkbox" id="tileLabels" checked> Oznaka dela na margini (red / kolona)</label>
-            <label class="chk"><input type="checkbox" id="tileAutoOrient" checked> Sam izaberi uspravno/položeno (manje listova)</label>
-            <button class="btn primary" id="btnTile" style="width:100%;margin-top:8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="1.5"/><path d="M12 3v18M3 12h18"/></svg> Podeli</button>
-            <div class="row" id="tileAfter" style="margin-top:8px;display:none">
-              <button class="btn sm grow" id="btnUntile" title="Poništi deljenje da bi podelio drugačije">Vrati celu sliku</button>
-              <button class="btn sm grow" id="btnTileExport" title="Svaki štiklirani deo kao zasebna slika, u punoj rezoluciji">Izvezi u folder</button>
-            </div>
-          </div>
-
-          <div class="grp">
-            <h3>Strane</h3>
-            <div class="row">
-              <button class="btn sm grow" id="btnAddPage"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg> Nova strana</button>
-            </div>
-          </div>
-
-          <div class="grp">
-            <h3>Štampanje</h3>
-            <label class="field"><span>Štampač</span>
-              <select id="selPrinter"></select>
-            </label>
-            <div class="inline2">
-              <label class="field"><span>Kopija</span>
-                <input type="number" id="numCopies" value="1" min="1" max="99">
+          <div class="tabpane" id="tab-print">
+            <div class="grp">
+              <label class="field"><span>Štampač</span>
+                <select id="selPrinter"></select>
               </label>
-              <label class="field"><span>Boja</span>
-                <select id="selColor"><option value="1">U boji</option><option value="0">Crno-belo</option></select>
+              <div class="inline2">
+                <label class="field"><span>Kopija</span>
+                  <input type="number" id="numCopies" value="1" min="1" max="99">
+                </label>
+                <label class="field"><span>Boja</span>
+                  <select id="selColor"><option value="1">U boji</option><option value="0">Crno-belo</option></select>
+                </label>
+              </div>
+              <label class="field"><span>Obostrano</span>
+                <select id="selDuplex">
+                  <option value="simplex">Ne (jedna strana)</option>
+                  <option value="longEdge">Da — po dužoj ivici</option>
+                  <option value="shortEdge">Da — po kraćoj ivici</option>
+                </select>
               </label>
+              <label class="chk"><input type="checkbox" id="chkDialog"> Otvori Windows prozor štampača (kvalitet, fioka…)</label>
             </div>
-            <label class="field"><span>Obostrano</span>
-              <select id="selDuplex">
-                <option value="simplex">Ne (jedna strana)</option>
-                <option value="longEdge">Da — okretanje po dužoj ivici</option>
-                <option value="shortEdge">Da — okretanje po kraćoj ivici</option>
-              </select>
-            </label>
-            <label class="chk"><input type="checkbox" id="chkDialog"> Otvori Windows prozor štampača (kvalitet, fioka…)</label>
           </div>
 
-          <div class="grp printbar">
+          <div class="printbar">
             <div class="hint" id="printInfo"></div>
-            <button class="btn primary" id="btnPrint" style="width:100%;margin-bottom:8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 9V3.5h11V9"/><rect x="3" y="9" width="18" height="7.5" rx="1.5"/><path d="M6.5 14.5h11V21h-11z"/></svg> Štampaj</button>
-            <button class="btn" id="btnPdf" style="width:100%"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg> Sačuvaj kao PDF</button>
+            <div class="btn-pair main">
+              <button class="btn primary" id="btnPrint"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 9V3.5h11V9"/><rect x="3" y="9" width="18" height="7.5" rx="1.5"/><path d="M6.5 14.5h11V21h-11z"/></svg> Štampaj</button>
+              <button class="btn" id="btnPdf" title="Sačuvaj kao PDF"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg> PDF</button>
+            </div>
           </div>
         </div>
       </div>

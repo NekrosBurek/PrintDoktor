@@ -142,7 +142,10 @@ window.Editor = (function () {
       var title = document.createElement('div')
       title.className = 'tile-title'
       var on = list.filter(function (x) { return !state.pages[x.pi].skip }).length
-      title.textContent = t0.name + ' — ' + t0.total + ' delova (' + t0.cols + ' × ' + t0.rows + ') · za štampu: ' + on + ' '
+      var tt = document.createElement('span')
+      tt.className = 'tt'
+      tt.textContent = t0.name + ' — ' + t0.total + ' delova (' + t0.cols + ' × ' + t0.rows + ') · za štampu: ' + on
+      title.appendChild(tt)
       var back = document.createElement('button')
       back.className = 'btn sm ghost'
       back.textContent = 'vrati celu sliku'
@@ -790,6 +793,18 @@ window.Editor = (function () {
     return gs
   }
 
+  /** Tekst sa oznakom dela na dnu svakog lista — ukljuci/iskljuci */
+  function setTileLabels (on) {
+    state.pages.forEach(function (p) {
+      if (!p.label) return
+      p.items = p.items.filter(function (it) { return it !== p.label })
+      if (on) p.items.push(p.label)
+    })
+    render(); onChange()
+  }
+
+  function setZoom (z) { PX_PER_MM = z; render() }
+
   function untileAll () {
     tileGroups().forEach(untile)
     render(); onChange(); onSelect(null)
@@ -936,8 +951,9 @@ window.Editor = (function () {
             orig: ti ? undefined : Object.assign({}, it), orient: orient0
           }
         }]
-        if (opts.labels && m >= 5) {
-          items.push({
+        var label = null
+        if (m >= 5) {
+          label = ({
             id: state.nextId++, type: 'text',
             text: name + ' · deo ' + (ti + 1) + '/' + pl.tiles.length +
               ' · red ' + (t.row + 1) + ', kolona ' + (t.col + 1) +
@@ -945,8 +961,10 @@ window.Editor = (function () {
             xMm: m, yMm: round1(paper.h - m + 1), wMm: paper.w - m * 2, hMm: m - 2,
             fontSizePt: 7, color: '#777777', rotation: 0
           })
+          if (opts.labels) items.push(label)
         }
-        state.pages.push({ items: items })
+        // label se cuva na strani da bi mogao da se ukljuci/iskljuci i posle deljenja
+        state.pages.push({ items: items, label: label })
       })
     })
 
@@ -1008,6 +1026,9 @@ window.Editor = (function () {
     itemCount: itemCount,
     printCount: printCount,
     untileAll: untileAll,
+    setTileLabels: setTileLabels,
+    setZoom: setZoom,
+    getZoom: function () { return PX_PER_MM },
     exportParts: exportParts,
     alignSelected: alignSelected,
     duplicateSelected: duplicateSelected,

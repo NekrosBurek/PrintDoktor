@@ -95,6 +95,7 @@ function goto (view) {
   })
   if (view === 'queue') loadQueue()
   if (view === 'drivers') loadDrivers()
+  if (view === 'editor' && window.editorShown) window.editorShown()
 }
 
 document.querySelectorAll('.navbtn').forEach(function (b) {
@@ -793,6 +794,8 @@ function initEditor () {
     },
     onSelect: function (it) {
       var box = $('itemProps')
+      $('selTools').classList.toggle('off', !it || !!it.crop)
+      $('noSelHint').style.display = it && !it.crop ? 'none' : ''
       // deo postera se ne menja rucno, inace se delovi ne bi poklopili
       if (!it || it.crop) { box.style.display = 'none'; return }
       box.style.display = 'block'
@@ -819,9 +822,45 @@ function initEditor () {
   sel.onchange = function () {
     $('customSize').style.display = sel.value === 'custom' ? 'grid' : 'none'
     Editor.setPaper(sel.value)
+    autoFit()
   }
   $('cw').oninput = $('ch').oninput = function () { Editor.setCustom($('cw').value, $('ch').value) }
-  $('selOrient').onchange = function () { Editor.setOrientation($('selOrient').value) }
+  $('selOrient').onchange = function () { Editor.setOrientation($('selOrient').value); autoFit() }
+
+  // kartice u bocnom panelu
+  document.querySelectorAll('#sideTabs .tab').forEach(function (t) {
+    t.onclick = function () {
+      document.querySelectorAll('#sideTabs .tab').forEach(function (x) { x.classList.toggle('active', x === t) })
+      document.querySelectorAll('#sidebar .tabpane').forEach(function (p) { p.classList.toggle('active', p.id === 'tab-' + t.dataset.tab) })
+    }
+  })
+
+  // zum: "uklopi" prati velicinu prozora dok korisnik sam ne zumira
+  var fitMode = true
+  function showZoom () { $('zoomVal').textContent = Math.round(Editor.getZoom() / 3.78 * 100) + '%' }
+  function zoomTo (z) { Editor.setZoom(Math.max(0.6, Math.min(8, z))); showZoom() }
+  function autoFit () {
+    if (!fitMode) return
+    var a = $('canvasArea')
+    var size = Editor.paperMm()
+    var w = a.clientWidth - 50
+    var h = a.clientHeight - 70
+    if (w <= 0 || h <= 0) return
+    zoomTo(Math.min(w / size.w, h / size.h))
+  }
+  window.editorShown = autoFit
+  window.addEventListener('resize', autoFit)
+  $('btnZoomFit').onclick = function () { fitMode = true; autoFit() }
+  $('btnZoomIn').onclick = function () { fitMode = false; zoomTo(Editor.getZoom() * 1.2) }
+  $('btnZoomOut').onclick = function () { fitMode = false; zoomTo(Editor.getZoom() / 1.2) }
+  $('canvasArea').addEventListener('wheel', function (e) {
+    if (!e.ctrlKey) return
+    e.preventDefault()
+    fitMode = false
+    zoomTo(Editor.getZoom() * (e.deltaY < 0 ? 1.1 : 1 / 1.1))
+  }, { passive: false })
+  showZoom()
+  $('selTools').classList.add('off')
   $('rngMargin').oninput = function () {
     $('marginVal').textContent = $('rngMargin').value
     Editor.setMargin($('rngMargin').value)
@@ -866,6 +905,7 @@ function initEditor () {
     $('tileAutoOrient').parentNode.style.display = t === 'manual' ? 'none' : ''
   }
   $('tileTarget').onchange = $('tileFit').onchange = tileUi
+  $('tileLabels').onchange = function () { Editor.setTileLabels($('tileLabels').checked) }
   tileUi()
   $('btnTile').onclick = function () {
     var t = $('tileTarget').value
@@ -881,6 +921,7 @@ function initEditor () {
       autoOrient: $('tileAutoOrient').checked
     })
     if (r.orientation) $('selOrient').value = r.orientation
+    autoFit()
     toast(r.message, r.ok ? 'ok' : 'warn', 5000)
   }
 
@@ -1106,9 +1147,13 @@ function initUpdateBar () {
 async function start () {
   var i = await PD.appInfo()
   S.info = i
-  $('verLabel').textContent = 'v' + i.version
+  // pokrenuto iz koda (ne instalirano) nema pravi broj — njega upisuje GitHub build
+  var ver = i.isPackaged ? 'v' + i.version : 'razvojna verzija'
+  $('verLabel').textContent = ver
   // verzija i dole levo, da se uvek vidi koja je instalirana
-  $('osLabel').textContent = 'PrintDoktor v' + i.version + ' · ' + i.osName + ' · ' + i.arch
+  $('osLabel').innerHTML = '<span class="fpd">PrintDoktor </span><span class="fv">' + esc(ver) + '</span><span class="fos"> · ' + esc(i.osName) + ' · ' + esc(i.arch) + '</span>'
+  // u uskom prozoru meni ima samo ikone -> naziv kao tooltip
+  document.querySelectorAll('.navbtn').forEach(function (b) { b.title = b.textContent.trim() })
   $('aboutBody').innerHTML =
     '<b>PrintDoktor</b> v' + esc(i.version) + '<br>' +
     esc(i.osName) + ' (' + esc(i.arch) + ')<br>' +
