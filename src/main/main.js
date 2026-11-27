@@ -1,5 +1,5 @@
 'use strict'
-const { app, BrowserWindow, ipcMain, dialog, shell, Menu, nativeTheme } = require('electron')
+const { app, BrowserWindow, ipcMain, dialog, shell, Menu, nativeTheme, nativeImage } = require('electron')
 const path = require('path')
 const fs = require('fs')
 const os = require('os')
@@ -94,7 +94,9 @@ function createWindow () {
     }
   })
 
-  mainWindow.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'))
+  // otvoreno desnim klikom na sliku -> odmah editor, bez pocetne strane
+  mainWindow.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'),
+    pendingFiles.length ? { query: { view: 'editor' } } : undefined)
 
   mainWindow.once('ready-to-show', () => {
     mainWindow.show()
@@ -462,7 +464,7 @@ function registerIpc () {
     }
   })
 
-  ipcMain.handle('print:layout', async (e, { layout, printerName, copies, title }) => {
+  ipcMain.handle('print:layout', async (e, { layout, printerName, copies, title, color, duplex, dialog }) => {
     try {
       const data = await scan(false)
       const printer = findPrinter(data, printerName)
@@ -471,7 +473,9 @@ function registerIpc () {
       const r = await render.printLayout(layout, {
         printerName: printer.name,
         copies: copies || 1,
-        silent: true
+        color: color !== false,
+        duplex,
+        silent: !dialog
       })
 
       if (r.ok) {
@@ -520,6 +524,37 @@ function registerIpc () {
     })
     if (r.canceled) return fail('Otkazano.')
     return ok({ files: r.filePaths })
+  })
+
+  // delovi postera kao zasebne slike u izabrani folder (pune rezolucije originala)
+  ipcMain.handle('tiles:export', async (e, { parts }) => {
+    if (!Array.isArray(parts) || !parts.length) return fail('Nema delova za izvoz.')
+    const r = await dialog.showOpenDialog(mainWindow, {
+      title: 'Izaberi folder za delove', properties: ['openDirectory', 'createDirectory']
+    })
+    if (r.canceled) return fail('Otkazano.')
+    const dir = r.filePaths[0]
+    const cache = {}
+    let n = 0
+    for (const p of parts) {
+      const src = String(p.src || '')
+      // shortcut: nativeImage cita samo JPG/PNG/BMP/ICO; webp/tif bi trazili dekodiranje u rendereru
+      const img = cache[src] || (cache[src] = nativeImage.createFromPath(src))
+      if (img.isEmpty()) return fail('Ne mogu da pročitam sliku (izvoz radi za JPG, PNG i BMP): ' + path.basename(src))
+      const sz = img.getSize()
+      const x = Math.max(0, Math.round(p.fx * sz.width))
+      const y = Math.max(0, Math.round(p.fy * sz.height))
+      const w = Math.min(sz.width, Math.round((p.fx + p.fw) * sz.width)) - x
+      const h = Math.min(sz.height, Math.round((p.fy + p.fh) * sz.height)) - y
+      if (w < 1 || h < 1) continue
+      const part = img.crop({ x, y, width: w, height: h })
+      const jpg = /\.jpe?g$/i.test(src)
+      const name = String(p.name || 'deo').replace(/[<>:"/\\|?*]/g, '_') + (jpg ? '.jpg' : '.png')
+      fs.writeFileSync(path.join(dir, name), jpg ? part.toJPEG(95) : part.toPNG())
+      n++
+    }
+    shell.openPath(dir)
+    return ok({ count: n, dir, message: 'Sačuvano delova: ' + n })
   })
 
   ipcMain.handle('files:take-pending', async () => {

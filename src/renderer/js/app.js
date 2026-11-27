@@ -103,6 +103,23 @@ document.querySelectorAll('.navbtn').forEach(function (b) {
 document.querySelectorAll('[data-goto]').forEach(function (b) {
   b.onclick = function () { goto(b.dataset.goto) }
 })
+if (/[?&]view=editor/.test(window.location.search)) goto('editor')
+
+/** Mali prozor sa izborom; vraca value kliknutog dugmeta (null = Otkaži) */
+function ask (title, text, buttons) {
+  return new Promise(function (resolve) {
+    $('askTitle').textContent = title
+    $('askText').textContent = text
+    var row = $('askBtns')
+    row.innerHTML = ''
+    buttons.concat([{ label: 'Otkaži', value: null, cls: 'ghost' }]).forEach(function (b) {
+      var btn = el('button', 'btn ' + (b.cls || ''), esc(b.label))
+      btn.onclick = function () { $('askBox').classList.remove('on'); resolve(b.value) }
+      row.appendChild(btn)
+    })
+    $('askBox').classList.add('on')
+  })
+}
 
 /* ------------------------------------------------------------------ */
 /* Stampaci                                                            */
@@ -767,6 +784,12 @@ function initEditor () {
   Editor.init($('pagesHost'), {
     onChange: function () {
       $('editorEmpty').style.display = Editor.itemCount() ? 'none' : 'block'
+      $('selOrient').value = Editor.state.orientation
+      $('tileAfter').style.display = Editor.state.pages.some(function (p) { return p.items.some(function (it) { return it.tile }) }) ? '' : 'none'
+      var n = Editor.printCount()
+      var all = Editor.state.pages.filter(function (p) { return p.items.length }).length
+      var str = function (k) { return k % 10 >= 2 && k % 10 <= 4 && (k % 100 < 12 || k % 100 > 14) ? ' strane' : ' strana' }
+      $('printInfo').textContent = !all ? '' : (n === all ? 'Na štampu ide ' + n + str(n) : 'Na štampu ide ' + n + ' od ' + all + str(all) + ' (štiklirane)')
     },
     onSelect: function (it) {
       var box = $('itemProps')
@@ -827,6 +850,10 @@ function initEditor () {
   $('selFit').onchange = function () { Editor.updateSelected({ fit: $('selFit').value }) }
   $('btnDelItem').onclick = function () { Editor.deleteSelected() }
   $('btnFitPage').onclick = function () { Editor.fitSelectedToPage() }
+  $('btnDup').onclick = function () { Editor.duplicateSelected() }
+  document.querySelectorAll('[data-align]').forEach(function (b) {
+    b.onclick = function () { Editor.alignSelected(b.dataset.align) }
+  })
 
   // deljenje na vise listova (poster)
   var TILE_TARGETS = { A3: { w: 297, h: 420 }, A2: { w: 420, h: 594 }, A1: { w: 594, h: 841 }, A0: { w: 841, h: 1189 } }
@@ -855,6 +882,16 @@ function initEditor () {
     })
     if (r.orientation) $('selOrient').value = r.orientation
     toast(r.message, r.ok ? 'ok' : 'warn', 5000)
+  }
+
+  $('btnUntile').onclick = function () { Editor.untileAll() }
+  $('btnTileExport').onclick = async function () {
+    var parts = Editor.exportParts()
+    if (!parts.length) { toast('Nijedan deo nije štikliran.', 'warn'); return }
+    busy(true, 'Čuvam delove…')
+    var r = await PD.exportTiles(parts)
+    busy(false)
+    if (r.ok || r.message !== 'Otkazano.') toast(r.message, r.ok ? 'ok' : 'err', 6000)
   }
 
   $('btnAddPage').onclick = function () { Editor.addPage() }
@@ -905,8 +942,10 @@ function initEditor () {
   // tastatura
   document.addEventListener('keydown', function (e) {
     if (!$('view-editor').classList.contains('active')) return
+    if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return
     var it = Editor.selected()
     if (!it) return
+    if (e.ctrlKey && (e.key === 'd' || e.key === 'D')) { Editor.duplicateSelected(); e.preventDefault(); return }
     var step = e.shiftKey ? 10 : 1
     if (e.key === 'Delete') { Editor.deleteSelected(); e.preventDefault() }
     if (e.key === 'ArrowLeft') { Editor.updateSelected({ xMm: it.xMm - step }); e.preventDefault() }
@@ -917,6 +956,7 @@ function initEditor () {
 
   $('btnPrint').onclick = async function () {
     if (!Editor.itemCount()) { toast('Nema šta da se štampa — prvo dodaj slike.', 'warn'); return }
+    if (!Editor.printCount()) { toast('Nijedna strana nije štiklirana za štampu.', 'warn'); return }
     var printerName = $('selPrinter').value
     if (!printerName) { toast('Izaberi štampač.', 'warn'); return }
 
@@ -925,6 +965,9 @@ function initEditor () {
       layout: Editor.toLayout(),
       printerName: printerName,
       copies: Number($('numCopies').value) || 1,
+      color: $('selColor').value === '1',
+      duplex: $('selDuplex').value,
+      dialog: $('chkDialog').checked,
       title: 'Slike (' + Editor.itemCount() + ')'
     })
     busy(false)
@@ -933,6 +976,7 @@ function initEditor () {
 
   $('btnPdf').onclick = async function () {
     if (!Editor.itemCount()) { toast('Prvo dodaj slike.', 'warn'); return }
+    if (!Editor.printCount()) { toast('Nijedna strana nije štiklirana.', 'warn'); return }
     busy(true, 'Pravim PDF…')
     var r = await PD.exportPdf({ layout: Editor.toLayout(), defaultName: 'PrintDoktor-slike' })
     busy(false)
@@ -971,7 +1015,7 @@ async function initSettings () {
     var u = await PD.checkUpdate()
     if (!u.ok) { $('updStatus').textContent = u.message; return }
     $('updStatus').textContent = u.available
-      ? 'Pronađena je verzija ' + u.version + ' — preuzimam u pozadini.'
+      ? 'Pronađena je verzija ' + u.version + ' — klikni „Instaliraj sada" na vrhu.'
       : 'Koristiš najnoviju verziju.'
   }
 
@@ -1028,7 +1072,7 @@ function initUpdateBar () {
       $('ubFill').style.width = (s.percent || 0) + '%'
       $('ubPct').textContent = (s.percent || 0) + '%'
     } else if (s.downloaded) {
-      show({ text: 'Nova verzija je spremna — aplikacija se ponovo pokreće.', showBar: true, showButtons: false })
+      show({ text: 'Preuzeto — pokrećem instalaciju (prikazaće se prozor sa napretkom).', showBar: true, showButtons: false })
       $('ubFill').style.width = '100%'
       $('ubPct').textContent = 'gotovo'
     } else if (s.available) {
@@ -1072,14 +1116,14 @@ async function start () {
     'SNMP očitavanje tonera: ' + (i.snmp ? 'dostupno' : 'nije dostupno') + '<br>' +
     '<span class="mono">' + esc(i.dataPath) + '</span>'
 
-  await initSettings()
-  initUpdateBar()
+  // slike otvorene preko "Otvori pomocu" / desnog klika — editor i slike pre
+  // svega ostalog, da se slika pojavi odmah
   initEditor()
-
-  // slike otvorene preko "Otvori pomocu" / desnog klika. Registruje se PRE
-  // sporog trazenja stampaca, pa preuzimamo i one koje su stigle pri pokretanju.
   PD.onFilesOpened(openFiles)
   PD.takePendingFiles().then(function (r) { if (r && r.ok) openFiles(r.files) })
+
+  await initSettings()
+  initUpdateBar()
 
   await loadPrinters(true)
 
@@ -1122,11 +1166,23 @@ async function start () {
   $('btnQuickTest').onclick = function () { doTestPage() }
 }
 
-function openFiles (files) {
+async function openFiles (files) {
   if (!files || !files.length) return
   goto('editor')
+  var how = 'add'
+  if (Editor.itemCount()) {
+    how = await ask('Otvaraš ' + (files.length === 1 ? 'novu sliku' : files.length + ' nove slike'),
+      'U editoru već imaš slike. Šta da uradim sa novom?', [
+        { label: 'Zameni postojeće', value: 'replace', cls: 'primary' },
+        { label: 'Na novu stranu', value: 'page' },
+        { label: 'Dodaj uz postojeće', value: 'add' }
+      ])
+    if (!how) return
+  }
+  if (how === 'replace') Editor.clearAll()
+  if (how === 'page') Editor.addPage()
   Editor.addImages(files)
-  toast('Učitano slika: ' + files.length, 'ok')
+  toast('Učitano slika: ' + files.length, 'ok', 2500)
 }
 
 start().catch(function (e) {

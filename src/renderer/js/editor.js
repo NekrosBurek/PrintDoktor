@@ -68,6 +68,18 @@ window.Editor = (function () {
       el.appendChild(num)
 
       if (state.pages.length > 1) {
+        // koje strane idu na stampu (npr. samo 1-2 dela postera)
+        var pick = document.createElement('label')
+        pick.className = 'ppick'
+        var cb = document.createElement('input')
+        cb.type = 'checkbox'
+        cb.checked = !page.skip
+        cb.onchange = function () { page.skip = !cb.checked; render(); onChange() }
+        pick.appendChild(cb)
+        pick.appendChild(document.createTextNode(' štampaj'))
+        el.appendChild(pick)
+        if (page.skip) el.classList.add('skip')
+
         var del = document.createElement('button')
         del.className = 'delpage'
         del.textContent = '✕ ukloni stranu'
@@ -129,7 +141,24 @@ window.Editor = (function () {
 
       var title = document.createElement('div')
       title.className = 'tile-title'
-      title.textContent = t0.name + ' — ' + t0.total + ' delova (' + t0.cols + ' × ' + t0.rows + ')'
+      var on = list.filter(function (x) { return !state.pages[x.pi].skip }).length
+      title.textContent = t0.name + ' — ' + t0.total + ' delova (' + t0.cols + ' × ' + t0.rows + ') · za štampu: ' + on + ' '
+      var back = document.createElement('button')
+      back.className = 'btn sm ghost'
+      back.textContent = 'vrati celu sliku'
+      back.title = 'Poništi deljenje da bi podelio drugačije'
+      back.onclick = function () { untile(g); render(); onChange(); onSelect(null) }
+      title.appendChild(back)
+      ;[['sve', false], ['nijedan', true]].forEach(function (b) {
+        var btn = document.createElement('button')
+        btn.className = 'btn sm ghost'
+        btn.textContent = b[0]
+        btn.onclick = function () {
+          list.forEach(function (x) { state.pages[x.pi].skip = b[1] })
+          render(); onChange()
+        }
+        title.appendChild(btn)
+      })
       ov.appendChild(title)
 
       var grid = document.createElement('div')
@@ -139,7 +168,8 @@ window.Editor = (function () {
       list.forEach(function (x) {
         var it = x.it
         var cell = document.createElement('div')
-        cell.className = 'tile-cell'
+        var pg = state.pages[x.pi]
+        cell.className = 'tile-cell' + (pg.skip ? ' skip' : '')
         cell.title = 'Deo ' + it.tile.n + ' — klikni da vidiš stranu'
         var win = document.createElement('div')
         win.className = 'tile-win'
@@ -156,7 +186,14 @@ window.Editor = (function () {
         win.appendChild(img)
         var lab = document.createElement('div')
         lab.className = 'tile-lab'
-        lab.textContent = 'Deo ' + it.tile.n + ' · str. ' + (x.pi + 1)
+        var cb = document.createElement('input')
+        cb.type = 'checkbox'
+        cb.checked = !pg.skip
+        cb.title = 'Štampaj ovaj deo'
+        cb.onclick = function (e) { e.stopPropagation() }
+        cb.onchange = function () { pg.skip = !cb.checked; render(); onChange() }
+        lab.appendChild(cb)
+        lab.appendChild(document.createTextNode(' Deo ' + it.tile.n + ' · str. ' + (x.pi + 1)))
         cell.appendChild(win)
         cell.appendChild(lab)
         cell.onclick = function () {
@@ -255,6 +292,10 @@ window.Editor = (function () {
       if (!dir) {
         it.xMm = clamp(o.x + dx, -o.w + 5, size.w - 5)
         it.yMm = clamp(o.y + dy, -o.h + 5, size.h - 5)
+        if (!ev.altKey) {
+          it.xMm = snap(it.xMm, it.wMm, size.w)
+          it.yMm = snap(it.yMm, it.hMm, size.h)
+        }
       } else {
         var nw = o.w, nh = o.h, nx = o.x, ny = o.y
         if (dir === 'se') { nw = o.w + dx; nh = o.h + dy }
@@ -284,6 +325,16 @@ window.Editor = (function () {
 
     document.addEventListener('mousemove', move)
     document.addEventListener('mouseup', up)
+  }
+
+  /** Ivica ili centar slike na 2 mm od ivice papira, margine ili centra -> zalepi se */
+  function snap (v, len, total) {
+    var m = state.marginMm
+    var lines = [[0, 0], [m, 0], [total - m, len], [total, len], [total / 2, len / 2]]
+    for (var i = 0; i < lines.length; i++) {
+      if (Math.abs(v + lines[i][1] - lines[i][0]) < 2) return lines[i][0] - lines[i][1]
+    }
+    return v
   }
 
   function applyStyle (el, it) {
@@ -487,7 +538,67 @@ window.Editor = (function () {
   function setPaper (id) { state.paper = id; render(); onChange() }
   function setOrientation (o) { state.orientation = o; render(); onChange() }
   function setCustom (w, h) { state.custom = { w: Number(w), h: Number(h) }; render(); onChange() }
-  function setMargin (mm) { state.marginMm = Number(mm); render(); onChange() }
+  /**
+   * Promena margine srazmerno siri/suzava raspored (oko centra strane), pa slika
+   * koja je stajala uz staru marginu stoji uz novu. Delovi postera se ne diraju.
+   */
+  function setMargin (mm) {
+    var old = state.marginMm
+    var m = Number(mm)
+    var size = paperMm()
+    var aw = size.w - 2 * old
+    var ah = size.h - 2 * old
+    var sx = (size.w - 2 * m) / aw
+    var sy = (size.h - 2 * m) / ah
+    state.marginMm = m
+    if (m !== old && sx > 0 && sy > 0) {
+      state.pages.forEach(function (p) {
+        if (isTilePage(p)) return
+        p.items.forEach(function (it) {
+          // centar prati svoju osu; velicina osu koju slika vise popunjava,
+          // pa slika "na celu stranu" i dalje dodiruje margine
+          var s = it.wMm / aw >= it.hMm / ah ? sx : sy
+          if (it.wMm <= aw && it.hMm <= ah) s = Math.min(s, (size.w - 2 * m) / it.wMm, (size.h - 2 * m) / it.hMm)
+          var cx = size.w / 2 + (it.xMm + it.wMm / 2 - size.w / 2) * sx
+          var cy = size.h / 2 + (it.yMm + it.hMm / 2 - size.h / 2) * sy
+          it.wMm *= s
+          it.hMm *= s
+          it.xMm = cx - it.wMm / 2
+          it.yMm = cy - it.hMm / 2
+        })
+      })
+    }
+    render(); onChange(); onSelect(selected())
+  }
+
+  function alignSelected (where) {
+    var it = selected()
+    if (!it || it.crop) return
+    var size = paperMm()
+    var m = state.marginMm
+    if (where === 'left') it.xMm = m
+    if (where === 'hcenter') it.xMm = (size.w - it.wMm) / 2
+    if (where === 'right') it.xMm = size.w - m - it.wMm
+    if (where === 'top') it.yMm = m
+    if (where === 'vcenter') it.yMm = (size.h - it.hMm) / 2
+    if (where === 'bottom') it.yMm = size.h - m - it.hMm
+    roundItem(it)
+    render(); onChange(); onSelect(it)
+  }
+
+  function duplicateSelected () {
+    var it = selected()
+    if (!it || it.crop) return
+    var c = Object.assign({}, it, { id: state.nextId++, xMm: it.xMm + 5, yMm: it.yMm + 5 })
+    state.pages[state.selectedPage].items.push(c)
+    state.selectedItem = c.id
+    render(); onChange(); onSelect(c)
+  }
+
+  /** Broj strana koje ce se stvarno stampati (strike "stampaj") */
+  function printCount () {
+    return state.pages.filter(function (p) { return !p.skip && p.items.length }).length
+  }
 
   function itemCount () {
     return state.pages.reduce(function (n, p) { return n + p.items.length }, 0)
@@ -501,7 +612,7 @@ window.Editor = (function () {
       custom: state.custom,
       marginMm: state.marginMm,
       backgroundColor: '#ffffff',
-      pages: state.pages.map(function (p) {
+      pages: state.pages.filter(function (p) { return !p.skip }).map(function (p) {
         return {
           items: p.items.map(function (it) {
             return {
@@ -651,8 +762,68 @@ window.Editor = (function () {
    *         fit (true = razvuci na celu povrsinu, false = zadrzi velicinu slike),
    *         overlap (mm), labels, autoOrient }
    */
+  /** Ponisti deljenje: delovi grupe g nestaju, vraca se cela slika na jednu stranu */
+  function untile (g) {
+    var first = -1
+    var orig = null
+    state.pages = state.pages.filter(function (p, i) {
+      var t = p.items.filter(function (it) { return it.tile && it.tile.g === g })[0]
+      if (!t) return true
+      if (first < 0) first = i
+      p.items.forEach(function (it) { if (it.tile && it.tile.g === g && it.tile.orig) orig = it.tile })
+      return false
+    })
+    if (!orig || !orig.orig) return null
+    var it = Object.assign({}, orig.orig, { id: state.nextId++ })
+    state.orientation = orig.orient || state.orientation
+    state.pages.splice(Math.min(first, state.pages.length), 0, { items: [it] })
+    state.selectedPage = state.pages.indexOf(state.pages.filter(function (p) { return p.items[0] === it })[0])
+    state.selectedItem = null
+    return it
+  }
+
+  function tileGroups () {
+    var gs = []
+    state.pages.forEach(function (p) {
+      p.items.forEach(function (it) { if (it.tile && gs.indexOf(it.tile.g) < 0) gs.push(it.tile.g) })
+    })
+    return gs
+  }
+
+  function untileAll () {
+    tileGroups().forEach(untile)
+    render(); onChange(); onSelect(null)
+  }
+
+  /** Stiklirani delovi kao isecci originala (udeo 0..1), za izvoz u folder */
+  function exportParts () {
+    var out = []
+    state.pages.forEach(function (p) {
+      if (p.skip) return
+      p.items.forEach(function (it) {
+        if (!it.crop || !it.tile) return
+        var c = it.crop
+        var base = String(it.tile.name || 'slika').replace(/\.[^.]+$/, '')
+        var pad = function (v) { return (v < 10 ? '0' : '') + v }
+        out.push({
+          src: it.src,
+          fx: -c.xMm / c.wMm, fy: -c.yMm / c.hMm, fw: it.wMm / c.wMm, fh: it.hMm / c.hMm,
+          name: base + '_deo-' + pad(it.tile.n) + '_red' + (it.tile.row + 1) + '-kol' + (it.tile.col + 1)
+        })
+      })
+    })
+    return out
+  }
+
   function tileImages (opts) {
     var sel = selected()
+    // ponovno deljenje: prvo vrati celu sliku (izabrani deo -> njegova slika, inace sve)
+    if (sel && sel.tile) {
+      sel = untile(sel.tile.g)
+    } else if (!sel && !state.pages.some(function (p) { return p.items.some(function (it) { return it.type === 'image' && !it.crop }) })) {
+      tileGroups().forEach(untile)
+    }
+    var orient0 = state.orientation
     var sources = []
     state.pages.forEach(function (p) {
       p.items.forEach(function (it) {
@@ -759,7 +930,11 @@ window.Editor = (function () {
           fit: 'fill',
           crop: crop,
           // za pregled delova (koji je deo i gde ide)
-          tile: { g: group, n: ti + 1, total: pl.tiles.length, row: t.row, col: t.col, cols: pl.cols, rows: pl.rows, name: name }
+          tile: {
+            g: group, n: ti + 1, total: pl.tiles.length, row: t.row, col: t.col, cols: pl.cols, rows: pl.rows, name: name,
+            // za "Vrati celu sliku" / ponovno deljenje
+            orig: ti ? undefined : Object.assign({}, it), orient: orient0
+          }
         }]
         if (opts.labels && m >= 5) {
           items.push({
@@ -831,6 +1006,11 @@ window.Editor = (function () {
     setCustom: setCustom,
     setMargin: setMargin,
     itemCount: itemCount,
+    printCount: printCount,
+    untileAll: untileAll,
+    exportParts: exportParts,
+    alignSelected: alignSelected,
+    duplicateSelected: duplicateSelected,
     toLayout: toLayout,
     fromLayout: fromLayout,
     pointToPageMm: pointToPageMm,

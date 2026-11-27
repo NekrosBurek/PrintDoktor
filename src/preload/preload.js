@@ -47,6 +47,7 @@ const api = {
 
   /* fajlovi */
   pickImages: () => ipcRenderer.invoke('files:pick-images'),
+  exportTiles: (parts) => ipcRenderer.invoke('tiles:export', { parts }),
   takePendingFiles: () => ipcRenderer.invoke('files:take-pending'),
   fileInfo: (paths) => ipcRenderer.invoke('files:info', paths),
   /** Electron 22+: pouzdano dobijanje putanje iz drag&drop File objekta */

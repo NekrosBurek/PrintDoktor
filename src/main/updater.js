@@ -261,7 +261,8 @@ function installNow () {
     closeSplash()
     app.removeAllListeners('window-all-closed')
     BrowserWindow.getAllWindows().forEach(w => { try { w.destroy() } catch (e) {} })
-    autoUpdater.quitAndInstall(true, true)
+    // isSilent=false: instalater prikazuje svoj prozor sa napretkom instalacije
+    autoUpdater.quitAndInstall(false, true)
   } catch (e) {
     log.error('quitAndInstall greska:', e)
   }

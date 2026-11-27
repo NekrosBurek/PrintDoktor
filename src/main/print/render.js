@@ -194,6 +194,8 @@ function printLayout (layout, options = {}) {
               height: Math.round(Math.max(size.w, size.h) * MM_TO_MICRON)
             },
             color: options.color !== false,
+            duplexMode: options.duplex || 'simplex',
+            collate: true,
             dpi: options.dpi ? { horizontal: options.dpi, vertical: options.dpi } : undefined
           }
 
