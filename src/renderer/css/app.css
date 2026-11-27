@@ -560,7 +560,11 @@ pre.log {
 
 .hint { font-size: 12px; color: var(--muted); margin: -4px 0 10px; line-height: 1.45; }
 /* ---- editor: traka sa alatima iznad papira + bocni panel sa karticama ---- */
-#view-editor.active { display: flex; flex-direction: column; height: 100%; }
+/* main je kolona: traka za azuriranje (ako je ima) + editor koji uzme ostatak visine */
+main { display: flex; flex-direction: column; }
+main > .view.active { flex: 0 0 auto; }
+main > #updateBar { flex: 0 0 auto; }
+main > #view-editor.active { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
 #editorWrap { flex: 1; min-height: 0; height: auto; }
 #canvasCol { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
 #canvasArea { flex: 1; min-height: 0; }
